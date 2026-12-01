@@ -6,35 +6,70 @@
     <title>@yield('title', 'E-Mobility Rent')</title>
 
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+    <link href="{{ asset('css/app.css') }}" rel="stylesheet">
     @stack('styles')
 </head>
-<body class="bg-light">
+<body>
+<div class="em-app">
 
-    <nav class="navbar navbar-expand-lg bg-white border-bottom">
-        <div class="container">
-            <a class="navbar-brand fw-bold" href="/">E-Mobility Rent</a>
+    {{-- Barre latérale --}}
+    <aside class="em-sidebar">
+        <a href="{{ route('home') }}" class="em-brand">
+            <span class="em-logo"></span>
+            <span><strong>E-Mobility</strong><small>Rent Maroc</small></span>
+        </a>
 
-            <div class="ms-auto d-flex gap-2 align-items-center">
+        <nav class="em-nav">
+            <a href="{{ route('home') }}" class="{{ request()->routeIs('home') ? 'active' : '' }}">Accueil</a>
+
+            @auth
+                {{-- TODO: brancher les routes quand les pages existent --}}
+                <a href="#">Mes Locations</a>
+                <a href="#">Réservations</a>
+                <a href="#">Évaluations</a>
+                <a href="#">Notifications</a>
+                @if(Auth::user()->role === 'ADMIN')
+                    <a href="#">Espace Agent</a>
+                @endif
+                <a href="#">Paramètres</a>
+            @else
+                <a href="{{ route('login') }}" class="{{ request()->routeIs('login') ? 'active' : '' }}">Connexion</a>
+                <a href="{{ route('register') }}" class="{{ request()->routeIs('register') ? 'active' : '' }}">Inscription</a>
+            @endauth
+        </nav>
+    </aside>
+
+    <div class="em-main">
+        {{-- Barre du haut --}}
+        <header class="em-topbar">
+            <form action="/annonces" method="GET">
+                <input type="text" name="q" placeholder="Rechercher un véhicule, une réservation...">
+            </form>
+
+            <div class="em-user">
                 @auth
-                    <span class="me-2">Bonjour, {{ Auth::user()->prenom }}</span>
+                    <div class="text-end">
+                        <div>{{ Auth::user()->prenom }} {{ strtoupper(substr(Auth::user()->nom, 0, 1)) }}.</div>
+                        <small class="text-muted">{{ ucfirst(strtolower(Auth::user()->role)) }}</small>
+                    </div>
+                    <span class="em-avatar">{{ strtoupper(substr(Auth::user()->prenom, 0, 1)) }}{{ strtoupper(substr(Auth::user()->nom, 0, 1)) }}</span>
                     <form method="POST" action="{{ route('logout') }}">
                         @csrf
                         <button class="btn btn-outline-dark btn-sm">Déconnexion</button>
                     </form>
                 @else
-                    <a href="{{ route('login') }}" class="btn btn-outline-dark btn-sm">Connexion</a>
-                    <a href="{{ route('register') }}" class="btn btn-warning btn-sm">Inscription</a>
+                    <a href="{{ route('login') }}" class="em-btn em-btn-yellow">Connexion / Inscription</a>
                 @endauth
             </div>
+        </header>
+
+        <div class="em-content">
+            @yield('content')
         </div>
-    </nav>
+    </div>
+</div>
 
-    <main class="container py-4">
-        @yield('content')
-    </main>
-
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-    @stack('scripts')
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+@stack('scripts')
 </body>
 </html>

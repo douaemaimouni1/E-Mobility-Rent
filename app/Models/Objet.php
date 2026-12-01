@@ -38,4 +38,10 @@ class Objet extends Model
     {
         return $this->hasOne(Annonce::class, 'id_objet', 'id_objet');
     }
+
+    public function vehicule()
+{
+    return $this->hasOne(Vehicule::class, 'id_objet', 'id_objet');
+}
+
 }
