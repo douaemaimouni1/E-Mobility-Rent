@@ -40,9 +40,18 @@ return [
     'guards' => [
         'web' => [
             'driver' => 'session',
-            'provider' => 'users',
+            'provider' => 'users' ,
         ],
     ],
+    
+        'providers' => [
+        'users' => [
+            'driver' => 'eloquent',
+            'model' => env('AUTH_MODEL', App\Models\Utilisateur::class),
+        ],
+    ],
+    
+            
 
     /*
     |--------------------------------------------------------------------------
@@ -64,7 +73,7 @@ return [
     'providers' => [
         'users' => [
             'driver' => 'eloquent',
-            'model' => env('AUTH_MODEL', User::class),
+            'model' => App\Models\Utilisateur::class,
         ],
 
         // 'users' => [
