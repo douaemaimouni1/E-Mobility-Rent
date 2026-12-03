@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -42,7 +43,7 @@
     <div class="em-main">
         {{-- Barre du haut --}}
         <header class="em-topbar">
-            <form action="/annonces" method="GET">
+            <form action="{{ route('recherche.index') }}" method="GET">
                 <input type="text" name="q" placeholder="Rechercher un véhicule, une réservation...">
             </form>
 

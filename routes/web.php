@@ -1,12 +1,13 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
-
+use App\Http\Controllers\ReservationController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\AuthController;
+use App\Http\Controllers\AnnonceController;
+use App\Http\Controllers\SearchController;
 
 Route::get('/', [HomeController::class, 'index'])->name('home');
-
-use App\Http\Controllers\AuthController;
 
 Route::get('/inscription', [AuthController::class, 'showRegister'])->name('register');
 Route::post('/inscription', [AuthController::class, 'register']);
@@ -16,8 +17,20 @@ Route::post('/connexion', [AuthController::class, 'login']);
 
 Route::post('/deconnexion', [AuthController::class, 'logout'])->name('logout');
 
-use App\Http\Controllers\AnnonceController;
-
 Route::get('/annonces/{id}', [AnnonceController::class, 'show'])
     ->whereNumber('id')
     ->name('annonces.show');
+
+Route::get('/recherche', [SearchController::class, 'index'])
+    ->name('recherche.index');
+Route::get('/annonces/{idAnnonce}/reserver', [ReservationController::class, 'create'])
+    ->whereNumber('idAnnonce')
+    ->name('reservations.create');
+
+Route::get('/annonces/{idAnnonce}/disponibilite', [ReservationController::class, 'verifierDisponibilite'])
+    ->whereNumber('idAnnonce')
+    ->name('reservations.disponibilite');
+
+Route::post('/annonces/{idAnnonce}/reserver', [ReservationController::class, 'store'])
+    ->whereNumber('idAnnonce')
+    ->name('reservations.store');
