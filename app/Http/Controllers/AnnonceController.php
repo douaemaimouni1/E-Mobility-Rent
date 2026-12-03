@@ -1,0 +1,575 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Annonce;
+use App\Models\Categorie;
+use Carbon\Carbon;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
+
+class AnnonceController extends Controller
+{
+    // Afficher le formulaire d'ajout
+    public function create()
+    {
+        $categories = Categorie::orderBy('nom')->get();
+
+        return view('annonces.create', compact('categories'));
+    }
+
+    // Enregistrer une nouvelle annonce
+    public function store(Request $request)
+    {
+        $validator = Validator::make($request->all(), [
+            'titre' => ['required', 'string', 'max:200'],
+            'type_objet' => ['required', Rule::in(['VEHICULE', 'EQUIPEMENT'])],
+            'id_categorie' => ['required', 'integer', 'exists:categorie,id_categorie'],
+            'nom' => ['required', 'string', 'max:150'],
+            'description' => ['nullable', 'string'],
+            'marque' => ['nullable', 'string', 'max:100'],
+            'modele' => ['nullable', 'string', 'max:100'],
+            'etat' => ['nullable', 'string', 'max:100'],
+
+            'prix_jour' => ['required', 'numeric', 'min:0'],
+            'date_debut_disponibilite' => ['required', 'date', 'after_or_equal:today'],
+            'date_fin_disponibilite' => [
+                'required',
+                'date',
+                'after_or_equal:date_debut_disponibilite'
+            ],
+            'ville' => ['required', 'string', 'max:100'],
+            'adresse_retrait' => ['nullable', 'string', 'max:255'],
+            'livraison_possible' => ['nullable', 'boolean'],
+            'prix_livraison' => ['nullable', 'numeric', 'min:0'],
+
+            'autonomie_km' => ['nullable', 'numeric', 'min:0'],
+            'vitesse_max_kmh' => ['nullable', 'numeric', 'min:0'],
+            'poids_kg' => ['nullable', 'numeric', 'min:0'],
+            'puissance_w' => ['nullable', 'integer', 'min:0'],
+
+            'type_equipement' => ['nullable', 'string', 'max:100'],
+            'taille' => ['nullable', 'string', 'max:50'],
+            'caracteristiques' => ['nullable', 'string'],
+
+            'photos' => ['nullable', 'array', 'max:8'],
+            'photos.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+        ]);
+
+        $validator->after(function ($validator) use ($request) {
+            if ($request->type_objet === 'VEHICULE') {
+                if (
+                    $request->filled('type_equipement') ||
+                    $request->filled('taille') ||
+                    $request->filled('caracteristiques')
+                ) {
+                    $validator->errors()->add(
+                        'type_objet',
+                        'Les caractéristiques d’équipement ne sont pas valides pour un véhicule.'
+                    );
+                }
+            }
+
+            if ($request->type_objet === 'EQUIPEMENT') {
+                if (
+                    $request->filled('autonomie_km') ||
+                    $request->filled('vitesse_max_kmh') ||
+                    $request->filled('poids_kg') ||
+                    $request->filled('puissance_w')
+                ) {
+                    $validator->errors()->add(
+                        'type_objet',
+                        'Les caractéristiques de véhicule ne sont pas valides pour un équipement.'
+                    );
+                }
+            }
+        });
+
+        $validated = $validator->validate();
+        $partenaire = $request->user();
+        $livraisonPossible = $request->boolean('livraison_possible');
+        $photosEnregistrees = [];
+
+        try {
+            $idAnnonce = DB::transaction(function () use (
+                $validated,
+                $request,
+                $partenaire,
+                $livraisonPossible,
+                &$photosEnregistrees
+            ) {
+                // Enregistrer l'objet
+                $idObjet = DB::table('objet')->insertGetId([
+                    'id_proprietaire' => $partenaire->id_utilisateur,
+                    'id_categorie' => $validated['id_categorie'],
+                    'nom' => $validated['nom'],
+                    'description' => $validated['description'] ?? null,
+                    'marque' => $validated['marque'] ?? null,
+                    'modele' => $validated['modele'] ?? null,
+                    'etat' => $validated['etat'] ?? null,
+                    'type_objet' => $validated['type_objet'],
+                ], 'id_objet');
+
+                // Caractéristiques spécifiques
+                if ($validated['type_objet'] === 'VEHICULE') {
+                    DB::table('vehicule')->insert([
+                        'id_objet' => $idObjet,
+                        'autonomie_km' => $validated['autonomie_km'] ?? null,
+                        'vitesse_max_kmh' => $validated['vitesse_max_kmh'] ?? null,
+                        'poids_kg' => $validated['poids_kg'] ?? null,
+                        'puissance_w' => $validated['puissance_w'] ?? null,
+                    ]);
+                } else {
+                    DB::table('equipement')->insert([
+                        'id_objet' => $idObjet,
+                        'type_equipement' => $validated['type_equipement'] ?? null,
+                        'taille' => $validated['taille'] ?? null,
+                        'caracteristiques' => $validated['caracteristiques'] ?? null,
+                    ]);
+                }
+
+                // Enregistrer l'annonce
+                $idAnnonce = DB::table('annonce')->insertGetId([
+                    'id_objet' => $idObjet,
+                    'titre' => $validated['titre'],
+                    'prix_jour' => $validated['prix_jour'],
+                    'ville' => $validated['ville'],
+                    'adresse_retrait' => $validated['adresse_retrait'] ?? null,
+                    'date_debut_disponibilite' => $validated['date_debut_disponibilite'],
+                    'date_fin_disponibilite' => $validated['date_fin_disponibilite'],
+                    'livraison_possible' => $livraisonPossible,
+                    'prix_livraison' => $livraisonPossible
+                        ? ($validated['prix_livraison'] ?? 0)
+                        : 0,
+                    'statut' => 'ACTIVE',
+                ], 'id_annonce');
+
+                // Enregistrer les photos
+                if ($request->hasFile('photos')) {
+                    foreach ($request->file('photos') as $index => $photo) {
+                        $chemin = $photo->store('annonces', 'public');
+
+                        if ($chemin === false) {
+                            throw new \RuntimeException(
+                                'Impossible d’enregistrer une photo.'
+                            );
+                        }
+
+                        $photosEnregistrees[] = $chemin;
+
+                        DB::table('photo')->insert([
+                            'id_objet' => $idObjet,
+                            'chemin_photo' => $chemin,
+                            'est_principale' => ($index === 0),
+                        ]);
+                    }
+                }
+
+                return $idAnnonce;
+            });
+
+        } catch (\Throwable $e) {
+            if (!empty($photosEnregistrees)) {
+                Storage::disk('public')->delete($photosEnregistrees);
+            }
+
+            throw $e;
+        }
+
+        return redirect()
+            ->route('annonces.show', ['id' => $idAnnonce])
+            ->with('success', 'Votre annonce a été publiée avec succès.');
+    }
+
+    // Afficher le formulaire de modification
+    public function edit($id)
+    {
+        $annonce = Annonce::with([
+            'objet.photos',
+            'objet.categorie',
+            'objet.vehicule'
+        ])->findOrFail($id);
+
+        if ($annonce->objet->id_proprietaire != auth()->user()->id_utilisateur) {
+            abort(403, 'Vous ne pouvez pas modifier cette annonce.');
+        }
+
+        $equipement = DB::table('equipement')
+            ->where('id_objet', $annonce->objet->id_objet)
+            ->first();
+
+        $categories = Categorie::orderBy('nom')->get();
+
+        return view('annonces.edit', compact(
+            'annonce',
+            'categories',
+            'equipement'
+        ));
+    }
+
+    // Enregistrer les modifications
+    public function update(Request $request, $id)
+    {
+        $annonce = Annonce::with('objet.photos')->findOrFail($id);
+
+        if ($annonce->objet->id_proprietaire != auth()->user()->id_utilisateur) {
+            abort(403, 'Vous ne pouvez pas modifier cette annonce.');
+        }
+
+        $idObjet = $annonce->objet->id_objet;
+
+        if ($request->input('type_objet') !== $annonce->objet->type_objet) {
+            abort(422, 'Le type de l’objet ne peut pas être modifié.');
+        }
+
+        $validator = Validator::make($request->all(), [
+            'titre' => ['required', 'string', 'max:200'],
+            'type_objet' => ['required', Rule::in(['VEHICULE', 'EQUIPEMENT'])],
+            'id_categorie' => ['required', 'integer', 'exists:categorie,id_categorie'],
+            'nom' => ['required', 'string', 'max:150'],
+            'description' => ['nullable', 'string'],
+            'marque' => ['nullable', 'string', 'max:100'],
+            'modele' => ['nullable', 'string', 'max:100'],
+            'etat' => ['nullable', 'string', 'max:100'],
+
+            'prix_jour' => ['required', 'numeric', 'min:0'],
+            'date_debut_disponibilite' => ['required', 'date'],
+            'date_fin_disponibilite' => [
+                'required',
+                'date',
+                'after_or_equal:date_debut_disponibilite'
+            ],
+            'ville' => ['required', 'string', 'max:100'],
+            'adresse_retrait' => ['nullable', 'string', 'max:255'],
+            'livraison_possible' => ['nullable', 'boolean'],
+            'prix_livraison' => ['nullable', 'numeric', 'min:0'],
+
+            'autonomie_km' => ['nullable', 'numeric', 'min:0'],
+            'vitesse_max_kmh' => ['nullable', 'numeric', 'min:0'],
+            'poids_kg' => ['nullable', 'numeric', 'min:0'],
+            'puissance_w' => ['nullable', 'integer', 'min:0'],
+
+            'type_equipement' => ['nullable', 'string', 'max:100'],
+            'taille' => ['nullable', 'string', 'max:50'],
+            'caracteristiques' => ['nullable', 'string'],
+
+            'photos' => ['nullable', 'array'],
+            'photos.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+
+            'supprimer_photos' => ['nullable', 'array'],
+            'supprimer_photos.*' => ['integer', 'exists:photo,id_photo'],
+            'photo_principale' => ['nullable', 'integer', 'exists:photo,id_photo'],
+        ]);
+
+        $validator->after(function ($validator) use ($request) {
+            if ($request->type_objet === 'VEHICULE') {
+                if (
+                    $request->filled('type_equipement') ||
+                    $request->filled('taille') ||
+                    $request->filled('caracteristiques')
+                ) {
+                    $validator->errors()->add(
+                        'type_objet',
+                        'Les caractéristiques d’équipement ne sont pas valides pour un véhicule.'
+                    );
+                }
+            }
+
+            if ($request->type_objet === 'EQUIPEMENT') {
+                if (
+                    $request->filled('autonomie_km') ||
+                    $request->filled('vitesse_max_kmh') ||
+                    $request->filled('poids_kg') ||
+                    $request->filled('puissance_w')
+                ) {
+                    $validator->errors()->add(
+                        'type_objet',
+                        'Les caractéristiques de véhicule ne sont pas valides pour un équipement.'
+                    );
+                }
+            }
+        });
+
+        $validated = $validator->validate();
+
+        // Photos à supprimer
+        $idsPhotosASupprimer = array_unique(
+            $validated['supprimer_photos'] ?? []
+        );
+
+        $photosASupprimer = DB::table('photo')
+            ->where('id_objet', $idObjet)
+            ->whereIn('id_photo', $idsPhotosASupprimer)
+            ->pluck('chemin_photo', 'id_photo');
+
+        if ($photosASupprimer->count() !== count($idsPhotosASupprimer)) {
+            abort(422, 'Une photo sélectionnée ne correspond pas à cette annonce.');
+        }
+
+        // Photo principale choisie
+        $photoPrincipaleId = $validated['photo_principale'] ?? null;
+
+        if ($photoPrincipaleId !== null) {
+            $photoPrincipaleValide = DB::table('photo')
+                ->where('id_objet', $idObjet)
+                ->where('id_photo', $photoPrincipaleId)
+                ->exists();
+
+            if (
+                !$photoPrincipaleValide ||
+                in_array($photoPrincipaleId, $idsPhotosASupprimer)
+            ) {
+                abort(422, 'La photo principale sélectionnée est invalide.');
+            }
+        }
+
+        // Limite de 8 photos
+        $nombrePhotosRestantes = $annonce->objet->photos->count()
+            - count($idsPhotosASupprimer);
+
+        $nombreNouvellesPhotos = count($request->file('photos', []));
+
+        if ($nombrePhotosRestantes + $nombreNouvellesPhotos > 8) {
+            return back()
+                ->withErrors([
+                    'photos' => 'Une annonce ne peut pas contenir plus de 8 photos au total.'
+                ])
+                ->withInput();
+        }
+
+        $livraisonPossible = $request->boolean('livraison_possible');
+        $photosEnregistrees = [];
+
+        try {
+            DB::transaction(function () use (
+                $annonce,
+                $idObjet,
+                $validated,
+                $request,
+                $livraisonPossible,
+                $idsPhotosASupprimer,
+                $photoPrincipaleId,
+                &$photosEnregistrees
+            ) {
+                // Modifier l'objet
+                DB::table('objet')->where('id_objet', $idObjet)->update([
+                    'id_categorie' => $validated['id_categorie'],
+                    'nom' => $validated['nom'],
+                    'description' => $validated['description'] ?? null,
+                    'marque' => $validated['marque'] ?? null,
+                    'modele' => $validated['modele'] ?? null,
+                    'etat' => $validated['etat'] ?? null,
+                ]);
+
+                // Modifier les caractéristiques
+                if ($validated['type_objet'] === 'VEHICULE') {
+                    DB::table('vehicule')->updateOrInsert(
+                        ['id_objet' => $idObjet],
+                        [
+                            'autonomie_km' => $validated['autonomie_km'] ?? null,
+                            'vitesse_max_kmh' => $validated['vitesse_max_kmh'] ?? null,
+                            'poids_kg' => $validated['poids_kg'] ?? null,
+                            'puissance_w' => $validated['puissance_w'] ?? null,
+                        ]
+                    );
+                } else {
+                    DB::table('equipement')->updateOrInsert(
+                        ['id_objet' => $idObjet],
+                        [
+                            'type_equipement' => $validated['type_equipement'] ?? null,
+                            'taille' => $validated['taille'] ?? null,
+                            'caracteristiques' => $validated['caracteristiques'] ?? null,
+                        ]
+                    );
+                }
+
+                // Modifier l'annonce
+                DB::table('annonce')
+                    ->where('id_annonce', $annonce->id_annonce)
+                    ->update([
+                        'titre' => $validated['titre'],
+                        'prix_jour' => $validated['prix_jour'],
+                        'ville' => $validated['ville'],
+                        'adresse_retrait' => $validated['adresse_retrait'] ?? null,
+                        'date_debut_disponibilite' => $validated['date_debut_disponibilite'],
+                        'date_fin_disponibilite' => $validated['date_fin_disponibilite'],
+                        'livraison_possible' => $livraisonPossible,
+                        'prix_livraison' => $livraisonPossible
+                            ? ($validated['prix_livraison'] ?? 0)
+                            : 0,
+                    ]);
+
+                // Supprimer les photos sélectionnées de la base
+                if (!empty($idsPhotosASupprimer)) {
+                    DB::table('photo')
+                        ->where('id_objet', $idObjet)
+                        ->whereIn('id_photo', $idsPhotosASupprimer)
+                        ->delete();
+                }
+
+                // Définir la photo principale
+                if ($photoPrincipaleId !== null) {
+                    DB::table('photo')
+                        ->where('id_objet', $idObjet)
+                        ->update(['est_principale' => false]);
+
+                    DB::table('photo')
+                        ->where('id_objet', $idObjet)
+                        ->where('id_photo', $photoPrincipaleId)
+                        ->update(['est_principale' => true]);
+                } else {
+                    $principaleExiste = DB::table('photo')
+                        ->where('id_objet', $idObjet)
+                        ->where('est_principale', true)
+                        ->exists();
+
+                    if (!$principaleExiste) {
+                        $premierePhoto = DB::table('photo')
+                            ->where('id_objet', $idObjet)
+                            ->orderBy('id_photo')
+                            ->first();
+
+                        if ($premierePhoto) {
+                            DB::table('photo')
+                                ->where('id_photo', $premierePhoto->id_photo)
+                                ->update(['est_principale' => true]);
+                        }
+                    }
+                }
+
+                // Ajouter les nouvelles photos
+                if ($request->hasFile('photos')) {
+                    foreach ($request->file('photos') as $photo) {
+                        $chemin = $photo->store('annonces', 'public');
+
+                        if ($chemin === false) {
+                            throw new \RuntimeException(
+                                'Impossible d’enregistrer une photo.'
+                            );
+                        }
+
+                        $photosEnregistrees[] = $chemin;
+
+                        $principaleExiste = DB::table('photo')
+                            ->where('id_objet', $idObjet)
+                            ->where('est_principale', true)
+                            ->exists();
+
+                        DB::table('photo')->insert([
+                            'id_objet' => $idObjet,
+                            'chemin_photo' => $chemin,
+                            'est_principale' => !$principaleExiste,
+                        ]);
+                    }
+                }
+            });
+
+        } catch (\Throwable $e) {
+            if (!empty($photosEnregistrees)) {
+                Storage::disk('public')->delete($photosEnregistrees);
+            }
+
+            throw $e;
+        }
+
+        // Supprimer les anciens fichiers après validation de la transaction
+        if ($photosASupprimer->isNotEmpty()) {
+            Storage::disk('public')->delete(
+                $photosASupprimer->values()->all()
+            );
+        }
+
+        return redirect()
+            ->route('annonces.show', ['id' => $annonce->id_annonce])
+            ->with('success', 'Votre annonce a été modifiée avec succès.');
+    }
+
+    // Afficher les détails d'une annonce
+    public function show($id)
+    {
+        $annonce = Annonce::with([
+            'objet.photos',
+            'objet.categorie',
+            'objet.proprietaire',
+            'objet.vehicule'
+        ])
+            ->where('statut', 'ACTIVE')
+            ->findOrFail($id);
+
+        $proprio = $annonce->objet->proprietaire;
+
+        // Avis visibles sur cette annonce
+        $avis = DB::table('avis')
+            ->join('reservation', 'avis.id_reservation', '=', 'reservation.id_reservation')
+            ->join('utilisateur', 'avis.id_auteur', '=', 'utilisateur.id_utilisateur')
+            ->where('reservation.id_annonce', $annonce->id_annonce)
+            ->where('avis.est_visible', true)
+            ->where('avis.type_evaluation', 'CLIENT_VERS_PARTENAIRE')
+            ->select('avis.*', 'utilisateur.prenom', 'utilisateur.nom')
+            ->orderByDesc('avis.date_evaluation')
+            ->get();
+
+        // Statistiques du propriétaire
+        $statsProprio = DB::table('avis')
+            ->join('reservation', 'avis.id_reservation', '=', 'reservation.id_reservation')
+            ->join('annonce', 'reservation.id_annonce', '=', 'annonce.id_annonce')
+            ->join('objet', 'annonce.id_objet', '=', 'objet.id_objet')
+            ->where('objet.id_proprietaire', $proprio->id_utilisateur)
+            ->where('avis.est_visible', true)
+            ->where('avis.type_evaluation', 'CLIENT_VERS_PARTENAIRE')
+            ->selectRaw('AVG(avis.note_sympathie) as note, COUNT(*) as nb')
+            ->first();
+
+        $objetsLoues = DB::table('reservation')
+            ->join('annonce', 'reservation.id_annonce', '=', 'annonce.id_annonce')
+            ->join('objet', 'annonce.id_objet', '=', 'objet.id_objet')
+            ->where('objet.id_proprietaire', $proprio->id_utilisateur)
+            ->where('reservation.statut', 'TERMINEE')
+            ->count();
+
+        // Objets similaires
+        $similaires = Annonce::with('objet.photos')
+            ->where('statut', 'ACTIVE')
+            ->where('id_annonce', '!=', $annonce->id_annonce)
+            ->whereHas('objet', function ($query) use ($annonce) {
+                $query->where('id_categorie', $annonce->objet->id_categorie);
+            })
+            ->limit(3)
+            ->get();
+
+        // Jours déjà réservés
+        $joursReserves = [];
+        $reservations = $annonce->reservations()
+            ->whereIn('statut', ['CONFIRMEE', 'EN_COURS'])
+            ->get();
+
+        foreach ($reservations as $reservation) {
+            $date = Carbon::parse($reservation->date_debut);
+            $fin = Carbon::parse($reservation->date_fin);
+
+            while ($date->lte($fin)) {
+                $joursReserves[] = $date->toDateString();
+                $date->addDay();
+            }
+        }
+
+        $dispoDebut = Carbon::parse($annonce->date_debut_disponibilite);
+
+        $mois = Carbon::now()
+            ->startOfMonth()
+            ->max($dispoDebut->copy()->startOfMonth());
+
+        return view('annonces.show', compact(
+            'annonce',
+            'avis',
+            'statsProprio',
+            'objetsLoues',
+            'similaires',
+            'joursReserves',
+            'mois'
+        ));
+    }
+}
