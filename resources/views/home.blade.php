@@ -46,12 +46,22 @@
     </form>
 
     <div class="mt-3 d-flex gap-2">
-        {{-- TODO membre 2 : route de dépôt d'annonce --}}
-        <a href="{{ auth()->check() ? '#' : route('login') }}" class="em-btn em-btn-dark">Déposer une annonce</a>
-        @guest
-            <a href="{{ route('login') }}" class="em-btn em-btn-yellow">Connexion / Inscription</a>
-        @endguest
-    </div>
+
+    @if(auth()->check() && auth()->user()->role === 'PARTENAIRE')
+
+        <a href="{{ route('partenaire.annonces.create') }}" class="em-btn em-btn-dark">
+            Déposer une annonce
+        </a>
+
+    @elseif(auth()->guest())
+
+        <a href="{{ route('login') }}" class="em-btn em-btn-yellow">
+            Connexion / Inscription
+        </a>
+
+    @endif
+
+</div>
 </div>
 
 {{-- Annonces premium --}}
