@@ -1,3 +1,4 @@
+
 <?php
 
 use Illuminate\Support\Facades\Route;
@@ -17,12 +18,37 @@ Route::post('/connexion', [AuthController::class, 'login']);
 
 Route::post('/deconnexion', [AuthController::class, 'logout'])->name('logout');
 
+// Espace partenaire : gestion des annonces
+Route::middleware(['auth', 'role:PARTENAIRE'])
+    ->prefix('partenaire')
+    ->name('partenaire.')
+    ->group(function () {
+
+        // Afficher le formulaire
+        Route::get('/annonces/ajouter', [AnnonceController::class, 'create'])
+            ->name('annonces.create');
+
+        // Enregistrer une nouvelle annonce
+        Route::post('/annonces', [AnnonceController::class, 'store'])
+            ->name('annonces.store');
+                    // Modifier une annonce
+        Route::get('/annonces/{id}/modifier', [AnnonceController::class, 'edit'])
+            ->whereNumber('id')
+            ->name('annonces.edit');
+
+        Route::put('/annonces/{id}', [AnnonceController::class, 'update'])
+            ->whereNumber('id')
+            ->name('annonces.update');
+
+    });
+
 Route::get('/annonces/{id}', [AnnonceController::class, 'show'])
     ->whereNumber('id')
     ->name('annonces.show');
 
 Route::get('/recherche', [SearchController::class, 'index'])
     ->name('recherche.index');
+
 Route::get('/annonces/{idAnnonce}/reserver', [ReservationController::class, 'create'])
     ->whereNumber('idAnnonce')
     ->name('reservations.create');
