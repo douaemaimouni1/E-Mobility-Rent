@@ -1,3 +1,4 @@
+
 @extends('layouts.app')
 
 @section('title', 'Accueil - E-Mobility Rent')
@@ -16,8 +17,8 @@
 {{-- Recherche --}}
 <div class="em-card">
     <h2 style="font-size:16px;text-transform:none">Louez une trottinette ou un vélo électrique près de chez vous</h2>
-    {{-- TODO membre 3 : la route /annonces affichera les résultats --}}
-    <form action="/annonces" method="GET">
+
+    <form action="{{ route('recherche.index') }}" method="GET">
         <div class="em-search">
             <div>
                 <label>Ville</label>
@@ -72,7 +73,7 @@
     <h2>Catégories</h2>
     <div class="em-grid-4">
         @foreach($categories->take(4) as $cat)
-            <a href="/annonces?categorie={{ $cat->id_categorie }}" class="em-cat">{{ $cat->nom }}</a>
+            <a href="{{ route('recherche.index', ['categorie' => $cat->id_categorie]) }}" class="em-cat">{{ $cat->nom }}</a>
         @endforeach
     </div>
 </div>

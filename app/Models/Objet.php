@@ -11,8 +11,14 @@ class Objet extends Model
     public $timestamps = false;
 
     protected $fillable = [
-        'id_proprietaire', 'id_categorie', 'nom', 'description',
-        'marque', 'modele', 'etat', 'type_objet',
+        'id_proprietaire',
+        'id_categorie',
+        'nom',
+        'description',
+        'marque',
+        'modele',
+        'etat',
+        'type_objet',
     ];
 
     // Un objet appartient à un propriétaire
@@ -33,6 +39,13 @@ class Objet extends Model
         return $this->hasMany(Photo::class, 'id_objet', 'id_objet');
     }
 
+    // La photo principale de l'objet
+    public function photoPrincipale()
+    {
+        return $this->hasOne(Photo::class, 'id_objet', 'id_objet')
+            ->where('est_principale', true);
+    }
+
     // Un objet a une annonce
     public function annonce()
     {
@@ -40,8 +53,8 @@ class Objet extends Model
     }
 
     public function vehicule()
-{
-    return $this->hasOne(Vehicule::class, 'id_objet', 'id_objet');
-}
+    {
+        return $this->hasOne(Vehicule::class, 'id_objet', 'id_objet');
+    }
 
 }
