@@ -1,6 +1,7 @@
 
 <?php
 
+use App\Http\Controllers\ClientController;
 use App\Http\Controllers\ProfilController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\ReservationController;
@@ -67,4 +68,10 @@ Route::middleware('auth')->group(function () {
     Route::get('/profil/modifier', [ProfilController::class, 'edit'])->name('profil.edit');
     Route::put('/profil', [ProfilController::class, 'update'])->name('profil.update');
     Route::put('/profil/mot-de-passe', [ProfilController::class, 'updatePassword'])->name('profil.password');
+});
+
+Route::middleware('role:PARTENAIRE,ADMIN')->group(function () {
+    Route::get('/clients/{id}', [ClientController::class, 'show'])
+        ->whereNumber('id')
+        ->name('clients.show');
 });
