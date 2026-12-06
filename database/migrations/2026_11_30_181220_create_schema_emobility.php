@@ -13,7 +13,7 @@ return new class extends Migration
     public function down(): void
     {
         DB::unprepared('SET FOREIGN_KEY_CHECKS=0');
-        foreach (['code_2fa','notification','avis','message','reservation',
+        foreach (['code_2fa','notification','avis','reservation',
                   'premium','annonce','photo','equipement','vehicule',
                   'objet','categorie','utilisateur'] as $table) {
             DB::unprepared("DROP TABLE IF EXISTS $table");
