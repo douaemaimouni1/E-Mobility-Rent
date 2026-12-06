@@ -32,6 +32,7 @@
                 @if(Auth::user()->role === 'ADMIN')
                     <a href="#">Espace Agent</a>
                 @endif
+                <a href="{{ route('profil.show') }}" class="{{ request()->routeIs('profil.*') ? 'active' : '' }}">Mon profil</a>
                 <a href="#">Paramètres</a>
             @else
                 <a href="{{ route('login') }}" class="{{ request()->routeIs('login') ? 'active' : '' }}">Connexion</a>
@@ -53,7 +54,9 @@
                         <div>{{ Auth::user()->prenom }} {{ strtoupper(substr(Auth::user()->nom, 0, 1)) }}.</div>
                         <small class="text-muted">{{ ucfirst(strtolower(Auth::user()->role)) }}</small>
                     </div>
-                    <span class="em-avatar">{{ strtoupper(substr(Auth::user()->prenom, 0, 1)) }}{{ strtoupper(substr(Auth::user()->nom, 0, 1)) }}</span>
+                    <a href="{{ route('profil.show') }}" style="text-decoration:none">
+    <span class="em-avatar">{{ strtoupper(substr(Auth::user()->prenom, 0, 1)) }}{{ strtoupper(substr(Auth::user()->nom, 0, 1)) }}</span>
+</a>
                     <form method="POST" action="{{ route('logout') }}">
                         @csrf
                         <button class="btn btn-outline-dark btn-sm">Déconnexion</button>
