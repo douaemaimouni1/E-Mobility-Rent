@@ -124,3 +124,19 @@ body { margin: 0; background: var(--em-bg); font-family: 'Segoe UI', system-ui, 
 .em-secu p { font-size: 12px; color: #ccc; }
 .em-secu .row-s { display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #444; padding: 10px 0; font-size: 13px; }
 .em-secu a { color: var(--em-yellow); font-weight: 700; text-decoration: none; }
+
+/* Vérification 2FA */
+.em-2fa { display: grid; grid-template-columns: 1.4fr 1fr; gap: 16px; }
+.em-step-badge { display: inline-block; background: #FFE9A8; font-size: 10px; font-weight: 700; text-transform: uppercase; padding: 4px 10px; border-radius: 4px; margin-bottom: 14px; }
+.em-codes { display: flex; gap: 10px; margin: 8px 0 18px; }
+.em-codes input { width: 52px; height: 58px; text-align: center; font-size: 24px; font-weight: 700; border: 1px solid var(--em-border); border-radius: 8px; background: #fff; }
+.em-codes input:focus { outline: 0; border-color: var(--em-yellow); box-shadow: 0 0 0 2px #FFE9A8; }
+.em-codes input.filled { background: #FFF0CC; border-color: #F0D58A; }
+.em-secu-box { background: var(--em-dark); color: #fff; border-radius: 10px; padding: 24px; }
+.em-secu-box .lbl { color: var(--em-yellow); font-size: 11px; font-weight: 700; text-transform: uppercase; }
+.em-secu-box h3 { font-size: 26px; margin: 8px 0 14px; }
+.em-secu-box p { font-size: 13px; color: #ccc; }
+.em-secu-box .tent { display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #444; padding-top: 14px; margin-top: 18px; font-size: 13px; font-weight: 600; }
+.em-secu-box .tent span { background: var(--em-yellow); color: #222; padding: 4px 12px; border-radius: 4px; font-weight: 700; }
+.em-secu-box .note { background: #1E2A3A; border-radius: 6px; padding: 12px; font-size: 12px; margin-top: 14px; }
+@media (max-width: 900px) { .em-2fa { grid-template-columns: 1fr; } .em-codes input { width: 44px; height: 52px; } }

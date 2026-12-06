@@ -9,13 +9,11 @@ use Illuminate\Support\Facades\Hash;
 
 class AuthController extends Controller
 {
-    // Afficher le formulaire d'inscription
     public function showRegister()
     {
         return view('auth.register');
     }
 
-    // Enregistrer un nouvel utilisateur
     public function register(Request $request)
     {
         $data = $request->validate([
@@ -32,18 +30,18 @@ class AuthController extends Controller
 
         $utilisateur = Utilisateur::create($data);
 
-        Auth::login($utilisateur);
+        
+        $request->session()->put('2fa_user_id', $utilisateur->id_utilisateur);
+        TwoFactorController::envoyerCode($utilisateur);
 
-        return redirect('/');
+        return redirect()->route('2fa.show');
     }
 
-    // Afficher le formulaire de connexion
     public function showLogin()
     {
         return view('auth.login');
     }
 
-    // Connecter l'utilisateur
     public function login(Request $request)
     {
         $credentials = $request->validate([
@@ -56,15 +54,23 @@ class AuthController extends Controller
         if ($utilisateur
             && $utilisateur->compte_actif
             && Hash::check($credentials['mot_de_passe'], $utilisateur->mot_de_passe)) {
-            Auth::login($utilisateur);
-            $request->session()->regenerate();
-            return redirect('/');
+
+            $request->session()->put('2fa_user_id', $utilisateur->id_utilisateur);
+
+            
+            if (!TwoFactorController::envoyerCode($utilisateur)) {
+                $request->session()->forget('2fa_user_id');
+                return back()
+                    ->withErrors(['email' => 'Nombre maximum de codes atteint. Réessayez dans 15 minutes.'])
+                    ->onlyInput('email');
+            }
+
+            return redirect()->route('2fa.show');
         }
 
         return back()->withErrors(['email' => 'Email ou mot de passe incorrect.'])->onlyInput('email');
     }
 
-    // Déconnexion
     public function logout(Request $request)
     {
         Auth::logout();

@@ -1,6 +1,7 @@
 
 <?php
 
+use App\Http\Controllers\TwoFactorController;
 use App\Http\Controllers\ClientController;
 use App\Http\Controllers\ProfilController;
 use Illuminate\Support\Facades\Route;
@@ -75,3 +76,7 @@ Route::middleware('role:PARTENAIRE,ADMIN')->group(function () {
         ->whereNumber('id')
         ->name('clients.show');
 });
+
+Route::get('/verification', [TwoFactorController::class, 'show'])->name('2fa.show');
+Route::post('/verification', [TwoFactorController::class, 'verify'])->name('2fa.verify');
+Route::post('/verification/renvoyer', [TwoFactorController::class, 'renvoyer'])->name('2fa.resend');
