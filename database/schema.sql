@@ -210,32 +210,7 @@ CREATE TABLE IF NOT EXISTS reservation (
 );
 
 -- ============================================
--- 10. MESSAGERIE
--- ============================================
-
-CREATE TABLE IF NOT EXISTS message (
-    id_message INT AUTO_INCREMENT PRIMARY KEY,
-
-    id_expediteur INT NOT NULL,
-    id_destinataire INT NOT NULL,
-    id_annonce INT NOT NULL,
-
-    contenu TEXT NOT NULL,
-    date_envoi DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    est_lu BOOLEAN NOT NULL DEFAULT FALSE,
-
-    FOREIGN KEY (id_expediteur)
-        REFERENCES utilisateur(id_utilisateur),
-
-    FOREIGN KEY (id_destinataire)
-        REFERENCES utilisateur(id_utilisateur),
-
-    FOREIGN KEY (id_annonce)
-        REFERENCES annonce(id_annonce)
-);
-
--- ============================================
--- 11. EVALUATION CROISEE
+-- 10. EVALUATION CROISEE
 -- ============================================
 
 CREATE TABLE IF NOT EXISTS avis (
@@ -270,7 +245,7 @@ CREATE TABLE IF NOT EXISTS avis (
 );
 
 -- ============================================
--- 12. NOTIFICATIONS
+-- 11. NOTIFICATIONS
 -- ============================================
 
 CREATE TABLE IF NOT EXISTS notification (
@@ -305,7 +280,7 @@ CREATE TABLE IF NOT EXISTS notification (
 );
 
 -- ============================================
--- 13. CODES 2FA
+-- 12. CODES 2FA
 -- ============================================
 
 CREATE TABLE IF NOT EXISTS code_2fa (
@@ -342,9 +317,6 @@ ON reservation(id_annonce, date_debut, date_fin);
 
 CREATE INDEX idx_reservation_client
 ON reservation(id_client);
-
-CREATE INDEX idx_message_destinataire
-ON message(id_destinataire, date_envoi);
 
 CREATE INDEX idx_notification_utilisateur
 ON notification(id_utilisateur, est_lue);
