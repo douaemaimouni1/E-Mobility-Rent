@@ -15,7 +15,7 @@
 
 <div class="em-breadcrumb">MON COMPTE / MON PROFIL</div>
 <div class="em-title mb-1">Mon profil</div>
-<p style="font-size:12px;color:#777">Vos informations personnelles, votre activité et votre sécurité.</p>
+<p style="font-size:12px;color:#777">Vos informations personnelles et votre activité.</p>
 
 @if(session('succes'))
     <div class="alert alert-success">{{ session('succes') }}</div>
@@ -78,18 +78,10 @@
     </div>
 
     <div class="col-lg-6">
-        <div class="em-secu">
-            <div class="lbl">Sécurité</div>
-            <h3>Double authentification</h3>
-            <p>Un code vous est demandé à chaque connexion.</p>
-            <div class="row-s">
-                <span>Statut</span>
-                <span class="em-btn em-btn-yellow" style="padding:4px 14px">{{ $u->double_auth_active ? 'Activée' : 'Désactivée' }}</span>
-            </div>
-            <div class="row-s">
-                <span>Mot de passe</span>
-                <a href="{{ route('profil.edit') }}#mdp">Changer</a>
-            </div>
+        <div class="em-card">
+            <h2>Sécurité</h2>
+            <p style="font-size:13px;color:#777">Un code de vérification est envoyé par email à chaque connexion.</p>
+            <a href="{{ route('profil.edit') }}#mdp" class="em-btn em-btn-dark">Changer le mot de passe</a>
         </div>
     </div>
 </div>
