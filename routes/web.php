@@ -1,6 +1,7 @@
 
 <?php
 
+use App\Http\Controllers\ProfilController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\ReservationController;
 use App\Http\Controllers\HomeController;
@@ -60,3 +61,10 @@ Route::get('/annonces/{idAnnonce}/disponibilite', [ReservationController::class,
 Route::post('/annonces/{idAnnonce}/reserver', [ReservationController::class, 'store'])
     ->whereNumber('idAnnonce')
     ->name('reservations.store');
+
+Route::middleware('auth')->group(function () {
+    Route::get('/profil', [ProfilController::class, 'show'])->name('profil.show');
+    Route::get('/profil/modifier', [ProfilController::class, 'edit'])->name('profil.edit');
+    Route::put('/profil', [ProfilController::class, 'update'])->name('profil.update');
+    Route::put('/profil/mot-de-passe', [ProfilController::class, 'updatePassword'])->name('profil.password');
+});
