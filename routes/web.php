@@ -1,6 +1,7 @@
-
 <?php
-
+use App\Http\Controllers\DemandeReservationController;
+use App\Http\Controllers\AvisController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\TwoFactorController;
 use App\Http\Controllers\ClientController;
 use App\Http\Controllers\ProfilController;
@@ -34,7 +35,7 @@ Route::middleware(['auth', 'role:PARTENAIRE'])
         // Enregistrer une nouvelle annonce
         Route::post('/annonces', [AnnonceController::class, 'store'])
             ->name('annonces.store');
-                    // Modifier une annonce
+        // Modifier une annonce
         Route::get('/annonces/{id}/modifier', [AnnonceController::class, 'edit'])
             ->whereNumber('id')
             ->name('annonces.edit');
@@ -80,3 +81,22 @@ Route::middleware('role:PARTENAIRE,ADMIN')->group(function () {
 Route::get('/verification', [TwoFactorController::class, 'show'])->name('2fa.show');
 Route::post('/verification', [TwoFactorController::class, 'verify'])->name('2fa.verify');
 Route::post('/verification/renvoyer', [TwoFactorController::class, 'renvoyer'])->name('2fa.resend');
+
+Route::middleware('auth')->group(function () {
+    Route::get('/evaluations', [AvisController::class, 'index'])->name('avis.index');
+    Route::get('/reservations/{id}/evaluer', [AvisController::class, 'create'])
+        ->whereNumber('id')->name('avis.create');
+    Route::post('/reservations/{id}/evaluer', [AvisController::class, 'store'])
+        ->whereNumber('id')->name('avis.store');
+
+    Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
+    Route::post('/notifications/tout-lire', [NotificationController::class, 'toutLire'])->name('notifications.toutlire');
+    Route::post('/notifications/preference', [NotificationController::class, 'preference'])->name('notifications.preference');
+    Route::post('/notifications/{id}/lire', [NotificationController::class, 'lire'])
+        ->whereNumber('id')->name('notifications.lire');
+});
+Route::middleware(['auth', 'role:PARTENAIRE'])->prefix('partenaire')->name('partenaire.')->group(function () {
+    Route::get('/demandes', [DemandeReservationController::class, 'index'])->name('demandes.index');
+    Route::post('/demandes/{id}/accepter', [DemandeReservationController::class, 'accepter'])->whereNumber('id')->name('demandes.accepter');
+    Route::post('/demandes/{id}/refuser', [DemandeReservationController::class, 'refuser'])->whereNumber('id')->name('demandes.refuser');
+});
