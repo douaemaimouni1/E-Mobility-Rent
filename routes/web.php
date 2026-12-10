@@ -40,9 +40,24 @@ Route::middleware(['auth', 'role:PARTENAIRE'])
             ->whereNumber('id')
             ->name('annonces.edit');
 
-        Route::put('/annonces/{id}', [AnnonceController::class, 'update'])
+             Route::put('/annonces/{id}', [AnnonceController::class, 'update'])
             ->whereNumber('id')
             ->name('annonces.update');
+
+        // Archiver une annonce
+        Route::post('/annonces/{id}/archiver', [AnnonceController::class, 'archiver'])
+            ->whereNumber('id')
+            ->name('annonces.archiver');
+
+            
+        // Liste des annonces du partenaire (actives et archivées)
+        Route::get('/annonces', [AnnonceController::class, 'mesAnnonces'])
+            ->name('annonces.index');
+
+        // Désarchiver une annonce
+        Route::post('/annonces/{id}/desarchiver', [AnnonceController::class, 'desarchiver'])
+            ->whereNumber('id')
+            ->name('annonces.desarchiver');
 
     });
 

@@ -37,16 +37,29 @@
         </div>
 
     </a>
+@if(auth()->check()
+    && auth()->user()->role === 'PARTENAIRE'
+    && auth()->user()->id_utilisateur == $annonce->objet->id_proprietaire)
 
-    @if(auth()->check()
-        && auth()->user()->role === 'PARTENAIRE'
-        && auth()->user()->id_utilisateur == $annonce->objet->id_proprietaire)
+    <div class="em-ad-actions">
 
         <a href="{{ route('partenaire.annonces.edit', $annonce->id_annonce) }}"
            class="em-btn em-btn-yellow em-edit-btn">
             Modifier
         </a>
 
-    @endif
+        <form action="{{ route('partenaire.annonces.archiver', $annonce->id_annonce) }}"
+              method="POST"
+              onsubmit="return confirm('Voulez-vous vraiment archiver cette annonce ?');">
+            @csrf
+
+            <button type="submit" class="em-btn em-btn-yellow">
+                Archiver
+            </button>
+        </form>
+
+    </div>
+
+@endif
 
 </div>

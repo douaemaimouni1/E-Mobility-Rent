@@ -140,3 +140,11 @@ body { margin: 0; background: var(--em-bg); font-family: 'Segoe UI', system-ui, 
 .em-secu-box .tent span { background: var(--em-yellow); color: #222; padding: 4px 12px; border-radius: 4px; font-weight: 700; }
 .em-secu-box .note { background: #1E2A3A; border-radius: 6px; padding: 12px; font-size: 12px; margin-top: 14px; }
 @media (max-width: 900px) { .em-2fa { grid-template-columns: 1fr; } .em-codes input { width: 44px; height: 52px; } }
+
+/* Boutons partenaire sous une carte d'annonce (partials/annonce-card) */
+.em-ad-wrapper { display: flex; flex-direction: column; }
+.em-ad-wrapper > .em-ad { flex: 1; }
+.em-ad-actions { display: flex; gap: 8px; margin-top: 8px; }
+.em-ad-actions > a,
+.em-ad-actions > form { flex: 1; margin: 0; }
+.em-ad-actions .em-btn { display: block; width: 100%; text-align: center; }
