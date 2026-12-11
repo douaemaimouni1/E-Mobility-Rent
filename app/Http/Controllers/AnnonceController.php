@@ -374,7 +374,6 @@ class AnnonceController extends Controller
                     );
                 }
 
-
                 DB::table('annonce')
                     ->where('id_annonce', $annonce->id_annonce)
                     ->update([
@@ -396,7 +395,6 @@ class AnnonceController extends Controller
                         ->whereIn('id_photo', $idsPhotosASupprimer)
                         ->delete();
                 }
-
 
                 if ($photoPrincipaleId !== null) {
                     DB::table('photo')
@@ -461,7 +459,6 @@ class AnnonceController extends Controller
             throw $e;
         }
 
-
         if ($photosASupprimer->isNotEmpty()) {
             Storage::disk('public')->delete(
                 $photosASupprimer->values()->all()
@@ -480,6 +477,61 @@ class AnnonceController extends Controller
             ->with('success', 'Votre annonce a été modifiée avec succès.');
     }
 
+    public function archiver($id)
+    {
+        $annonce = Annonce::with('objet')->findOrFail($id);
+
+        // Vérifier que l'annonce appartient au partenaire connecté
+        if ($annonce->objet->id_proprietaire != auth()->user()->id_utilisateur) {
+            abort(403, 'Vous ne pouvez pas archiver cette annonce.');
+        }
+
+        // Vérifier que l'annonce est encore active
+        if ($annonce->statut !== 'ACTIVE') {
+            return back()->with('error', 'Cette annonce n’est pas active.');
+        }
+
+        // Archiver l'annonce sans supprimer ses données
+        $annonce->statut = 'ARCHIVEE';
+        $annonce->save();
+
+        return redirect()
+        ->route('partenaire.annonces.index')            ->with('success', 'Votre annonce a été archivée avec succès.');
+    }
+
+        
+    public function mesAnnonces()
+    {
+        $annonces = Annonce::with('objet.photos')
+            ->whereHas('objet', function ($q) {
+                $q->where('id_proprietaire', auth()->user()->id_utilisateur);
+            })
+            ->orderByRaw("FIELD(statut, 'ACTIVE', 'ARCHIVEE', 'SUSPENDUE')")
+            ->orderByDesc('id_annonce')
+            ->get();
+
+        return view('partenaire.annonces', compact('annonces'));
+    }
+
+    public function desarchiver($id)
+    {
+        $annonce = Annonce::with('objet')->findOrFail($id);
+
+        if ($annonce->objet->id_proprietaire != auth()->user()->id_utilisateur) {
+            abort(403, 'Vous ne pouvez pas désarchiver cette annonce.');
+        }
+
+        if ($annonce->statut !== 'ARCHIVEE') {
+            return back()->with('error', 'Seule une annonce archivée peut être réactivée.');
+        }
+
+        $annonce->statut = 'ACTIVE';
+        $annonce->save();
+
+        return redirect()
+            ->route('partenaire.annonces.index')
+            ->with('success', 'Votre annonce est de nouveau en ligne.');
+    }
 
     public function show($id)
     {
@@ -494,7 +546,6 @@ class AnnonceController extends Controller
 
         $proprio = $annonce->objet->proprietaire;
 
-
         $avis = DB::table('avis')
             ->join('reservation', 'avis.id_reservation', '=', 'reservation.id_reservation')
             ->join('utilisateur', 'avis.id_auteur', '=', 'utilisateur.id_utilisateur')
@@ -504,7 +555,6 @@ class AnnonceController extends Controller
             ->select('avis.*', 'utilisateur.prenom', 'utilisateur.nom')
             ->orderByDesc('avis.date_evaluation')
             ->get();
-
 
         $statsProprio = DB::table('avis')
             ->join('reservation', 'avis.id_reservation', '=', 'reservation.id_reservation')
@@ -523,7 +573,6 @@ class AnnonceController extends Controller
             ->where('reservation.statut', 'TERMINEE')
             ->count();
 
-
         $similaires = Annonce::with('objet.photos')
             ->where('statut', 'ACTIVE')
             ->where('id_annonce', '!=', $annonce->id_annonce)
@@ -532,7 +581,6 @@ class AnnonceController extends Controller
             })
             ->limit(3)
             ->get();
-
 
         $joursReserves = [];
         $reservations = $annonce->reservations()
@@ -555,7 +603,6 @@ class AnnonceController extends Controller
             ->startOfMonth()
             ->max($dispoDebut->copy()->startOfMonth());
 
-
         $reservationEnCours = null;
 
         if (Auth::check()) {
@@ -577,7 +624,6 @@ class AnnonceController extends Controller
             'mois'
         ));
     }
-
 
     private function notifierClients(int $idAnnonce, string $titre, string $contenu, int $exclureId): void
     {

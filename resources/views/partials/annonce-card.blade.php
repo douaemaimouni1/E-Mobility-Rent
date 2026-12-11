@@ -46,7 +46,7 @@
 
         </div>
 
-        {{-- Informations --}}
+        {{-- Informations du véhicule --}}
         <div class="em-vehicle-info">
 
             @if($premium ?? false)
@@ -67,7 +67,7 @@
 
                 <strong>
                     {{ number_format(
-                        $annonce->prix_jour, 0, ',', ' '
+                        $annonce->prix_jour, 2, ',', ' '
                     ) }} MAD/jour
                 </strong>
 
@@ -83,20 +83,47 @@
 
     </a>
 
-    {{-- Modification réservée au propriétaire --}}
+    {{-- Actions réservées au partenaire propriétaire --}}
     @if(auth()->check()
         && auth()->user()->role === 'PARTENAIRE'
+        && $annonce->objet
         && auth()->user()->id_utilisateur
-            == $annonce->objet?->id_proprietaire)
+            == $annonce->objet->id_proprietaire)
 
-        <a href="{{ route(
-            'partenaire.annonces.edit',
-            $annonce->id_annonce
-        ) }}" class="em-btn em-btn-yellow em-vehicle-edit">
+        <div class="em-ad-actions">
 
-            Modifier
+            {{-- Modifier l'annonce --}}
+            <a href="{{ route(
+                'partenaire.annonces.edit',
+                $annonce->id_annonce
+            ) }}"
+               class="em-btn em-btn-yellow">
 
-        </a>
+                Modifier
+
+            </a>
+
+            {{-- Archiver l'annonce --}}
+            <form
+                action="{{ route(
+                    'partenaire.annonces.archiver',
+                    $annonce->id_annonce
+                ) }}"
+                method="POST"
+                onsubmit="return confirm('Voulez-vous vraiment archiver cette annonce ?');">
+
+                @csrf
+
+                <button type="submit"
+                        class="em-btn em-btn-yellow">
+
+                    Archiver
+
+                </button>
+
+            </form>
+
+        </div>
 
     @endif
 

@@ -163,6 +163,7 @@ body { margin: 0; background: var(--em-bg); font-family: 'Segoe UI', system-ui, 
 .em-secu-box .tent span { background: var(--em-yellow); color: #222; padding: 4px 12px; border-radius: 4px; font-weight: 700; }
 .em-secu-box .note { background: #1E2A3A; border-radius: 6px; padding: 12px; font-size: 12px; margin-top: 14px; }
 @media (max-width: 900px) { .em-2fa { grid-template-columns: 1fr; } .em-codes input { width: 44px; height: 52px; } }
+
 /* ==========================================
    GRILLES DES ANNONCES
 ========================================== */
@@ -357,4 +358,80 @@ body { margin: 0; background: var(--em-bg); font-family: 'Segoe UI', system-ui, 
     object-fit: contain !important;
     object-position: center;
     background: #ffffff !important;
+}
+
+/* ==========================================
+   ACTIONS DU PARTENAIRE
+========================================== */
+
+.em-ad-wrapper {
+    display: flex;
+    flex-direction: column;
+}
+
+.em-ad-wrapper > .em-ad {
+    flex: 1;
+}
+
+.em-ad-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 8px;
+    flex-wrap: wrap;
+}
+
+.em-ad-actions > a,
+.em-ad-actions > form {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+}
+
+.em-ad-actions .em-btn {
+    display: block;
+    width: 100%;
+    text-align: center;
+    padding: 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+/* Actions dans les nouvelles cartes */
+
+.em-vehicle-card > .em-ad-actions {
+    padding: 0 14px 14px;
+    margin-top: 8px;
+}
+
+/* Bouton Modifier */
+
+.em-ad-actions > a {
+    background: #FFB92A;
+    color: #222222;
+}
+
+.em-ad-actions > a:hover {
+    background: #E9AA20;
+}
+
+/* Bouton Archiver */
+
+.em-ad-actions > form .em-btn {
+    background: #ffffff;
+    color: #B42318;
+    border: 1px solid #B42318;
+}
+
+.em-ad-actions > form .em-btn:hover {
+    background: #B42318;
+    color: #ffffff;
+}
+
+/* Responsive */
+
+@media (max-width: 576px) {
+    .em-vehicle-card > .em-ad-actions {
+        flex-direction: column;
+    }
 }
