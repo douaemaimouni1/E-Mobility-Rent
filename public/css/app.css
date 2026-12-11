@@ -14,10 +14,33 @@ body { margin: 0; background: var(--em-bg); font-family: 'Segoe UI', system-ui, 
 
 /* Barre latérale */
 .em-sidebar { width: 174px; background: var(--em-dark); color: #fff; padding: 14px 10px; position: sticky; top: 0; height: 100vh; flex-shrink: 0; display: flex; flex-direction: column; }
-.em-brand { display: flex; align-items: center; gap: 8px; padding: 6px; margin-bottom: 18px; text-decoration: none; color: #fff; }
-.em-logo { width: 30px; height: 30px; border-radius: 8px; background: var(--em-yellow); }
-.em-brand strong { display: block; font-size: 14px; }
-.em-brand small { color: var(--em-yellow); font-size: 11px; font-weight: 600; }
+/* ==========================================
+   LOGO OFFICIEL E-MOBILITY RENT
+========================================== */
+
+.em-brand {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    padding: 6px;
+    margin-bottom: 22px;
+    text-decoration: none;
+}
+
+.em-brand-image {
+    display: block;
+    width: 100%;
+    max-width: 200px;
+    height: auto;
+    object-fit: contain;
+    background: #ffffff;
+    border-radius: 8px;
+}
+
+.em-brand:hover {
+    opacity: 0.90;
+}
 .em-nav a { display: block; padding: 9px 12px; margin-bottom: 4px; border-radius: 8px; color: #ddd; text-decoration: none; font-size: 13px; }
 .em-nav a:hover { background: #333; color: #fff; }
 .em-nav a.active { background: var(--em-yellow); color: #222; font-weight: 600; }
@@ -141,10 +164,274 @@ body { margin: 0; background: var(--em-bg); font-family: 'Segoe UI', system-ui, 
 .em-secu-box .note { background: #1E2A3A; border-radius: 6px; padding: 12px; font-size: 12px; margin-top: 14px; }
 @media (max-width: 900px) { .em-2fa { grid-template-columns: 1fr; } .em-codes input { width: 44px; height: 52px; } }
 
-/* Boutons partenaire sous une carte d'annonce (partials/annonce-card) */
-.em-ad-wrapper { display: flex; flex-direction: column; }
-.em-ad-wrapper > .em-ad { flex: 1; }
-.em-ad-actions { display: flex; gap: 8px; margin-top: 8px; }
+/* ==========================================
+   GRILLES DES ANNONCES
+========================================== */
+
+.em-grid-3 {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
+    align-items: stretch;
+}
+
+.em-grid-4 {
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 18px;
+    align-items: stretch;
+}
+
+/* ==========================================
+   CARTE VEHICULE
+========================================== */
+
+.em-vehicle-card {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    min-width: 0;
+    height: 100%;
+    background: #ffffff;
+    border: 1px solid #e4e0d8;
+    border-radius: 12px;
+    overflow: hidden;
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.em-vehicle-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.09);
+}
+
+.em-vehicle-link {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    text-decoration: none;
+    color: #222222;
+}
+
+.em-vehicle-link:hover {
+    color: #222222;
+}
+
+/* ==========================================
+   IMAGE DU VEHICULE
+========================================== */
+
+.em-vehicle-photo {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 210px;
+    padding: 12px;
+    box-sizing: border-box;
+    overflow: hidden;
+    background: #ffffff;
+}
+
+.em-vehicle-photo img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain !important;
+    object-position: center;
+}
+
+.em-vehicle-photo img[hidden],
+.em-vehicle-photo span[hidden] {
+    display: none !important;
+}
+
+.em-vehicle-photo span {
+    color: #999999;
+    font-size: 13px;
+}
+
+/* ==========================================
+   INFORMATIONS DU VEHICULE
+========================================== */
+
+.em-vehicle-info {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    gap: 8px;
+    padding: 14px;
+}
+
+.em-vehicle-title {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 700;
+    color: #222222;
+    overflow-wrap: anywhere;
+}
+
+.em-vehicle-city {
+    font-size: 13px;
+    color: #777777;
+}
+
+.em-vehicle-premium {
+    align-self: flex-start;
+    background: #FFB92A;
+    color: #222222;
+    padding: 4px 8px;
+    border-radius: 5px;
+    font-size: 11px;
+    font-weight: 800;
+}
+
+.em-vehicle-bottom {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: auto;
+    padding-top: 8px;
+}
+
+.em-vehicle-bottom strong {
+    color: #222222;
+    font-size: 14px;
+}
+
+.em-vehicle-rating {
+    color: #e6a000;
+    font-size: 13px;
+}
+
+.em-vehicle-edit {
+    margin: 0 14px 14px;
+    text-align: center;
+}
+
+/* ==========================================
+   RESPONSIVE DESIGN
+========================================== */
+
+@media (max-width: 1200px) {
+    .em-grid-4 {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 992px) {
+    .em-grid-3,
+    .em-grid-4 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 576px) {
+    .em-grid-3,
+    .em-grid-4 {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+/* ==========================================
+   HARMONISATION DES PHOTOS
+========================================== */
+
+.em-photo,
+.em-vehicle-photo,
+.em-search-photo,
+.em-thumbs .em-photo,
+.em-similar .em-photo {
+    background: #ffffff !important;
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.em-photo img,
+.em-vehicle-photo img,
+.em-search-photo img,
+.em-thumbs .em-photo img,
+.em-similar .em-photo img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain !important;
+    object-position: center;
+    background: #ffffff !important;
+}
+
+/* ==========================================
+   ACTIONS DU PARTENAIRE
+========================================== */
+
+.em-ad-wrapper {
+    display: flex;
+    flex-direction: column;
+}
+
+.em-ad-wrapper > .em-ad {
+    flex: 1;
+}
+
+.em-ad-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 8px;
+    flex-wrap: wrap;
+}
+
 .em-ad-actions > a,
-.em-ad-actions > form { flex: 1; margin: 0; }
-.em-ad-actions .em-btn { display: block; width: 100%; text-align: center; }
+.em-ad-actions > form {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+}
+
+.em-ad-actions .em-btn {
+    display: block;
+    width: 100%;
+    text-align: center;
+    padding: 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+/* Actions dans les nouvelles cartes */
+
+.em-vehicle-card > .em-ad-actions {
+    padding: 0 14px 14px;
+    margin-top: 8px;
+}
+
+/* Bouton Modifier */
+
+.em-ad-actions > a {
+    background: #FFB92A;
+    color: #222222;
+}
+
+.em-ad-actions > a:hover {
+    background: #E9AA20;
+}
+
+/* Bouton Archiver */
+
+.em-ad-actions > form .em-btn {
+    background: #ffffff;
+    color: #B42318;
+    border: 1px solid #B42318;
+}
+
+.em-ad-actions > form .em-btn:hover {
+    background: #B42318;
+    color: #ffffff;
+}
+
+/* Responsive */
+
+@media (max-width: 576px) {
+    .em-vehicle-card > .em-ad-actions {
+        flex-direction: column;
+    }
+}

@@ -1,7 +1,6 @@
 -- ============================================
 -- 1. UTILISATEURS
 -- ============================================
-
 CREATE TABLE IF NOT EXISTS utilisateur (
     id_utilisateur INT AUTO_INCREMENT PRIMARY KEY,
     nom VARCHAR(100) NOT NULL,

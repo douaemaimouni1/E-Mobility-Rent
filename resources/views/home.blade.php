@@ -66,16 +66,32 @@
 
 {{-- Annonces premium --}}
 <div class="em-card">
+
     <h2>Annonces premium</h2>
+
     @if($premium->isEmpty())
-        <p class="em-empty">Aucune annonce premium pour le moment.</p>
+
+        <p class="em-empty">
+            Aucune annonce premium pour le moment.
+        </p>
+
     @else
+
         <div class="em-grid-3">
+
             @foreach($premium as $annonce)
-                @include('partials.annonce-card', ['annonce' => $annonce, 'premium' => true])
+
+                @include('partials.annonce-card', [
+                    'annonce' => $annonce,
+                    'premium' => true
+                ])
+
             @endforeach
+
         </div>
+
     @endif
+
 </div>
 
 {{-- Catégories --}}
@@ -90,16 +106,35 @@
 
 {{-- Dernières annonces --}}
 <div class="em-card">
+
     <h2>Dernières annonces</h2>
+
     @if($dernieres->isEmpty())
-        <p class="em-empty">Aucune annonce publiée pour le moment.</p>
+
+        <p class="em-empty">
+            Aucune annonce publiée pour le moment.
+        </p>
+
     @else
+
         <div class="em-grid-4">
+
             @foreach($dernieres as $annonce)
-                @include('partials.annonce-card', ['annonce' => $annonce, 'premium' => false])
+
+                @include('partials.annonce-card', [
+                    'annonce' => $annonce,
+                    'premium' => $premium->contains(
+                        'id_annonce',
+                        $annonce->id_annonce
+                    )
+                ])
+
             @endforeach
+
         </div>
+
     @endif
+
 </div>
 
 {{-- Comment ça marche --}}

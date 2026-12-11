@@ -33,4 +33,8 @@ class Annonce extends Model
     {
         return $this->hasMany(Premium::class, 'id_annonce', 'id_annonce');
     }
+    public function photos()
+{
+    return $this->hasMany(Photo::class, 'id_objet', 'id_objet');
+}
 }

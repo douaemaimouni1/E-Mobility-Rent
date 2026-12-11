@@ -16,13 +16,27 @@
 
         <aside class="em-sidebar">
             <a href="{{ route('home') }}" class="em-brand">
-                <span class="em-logo"></span>
-                <span><strong>E-Mobility</strong><small>Rent Maroc</small></span>
-            </a>
+
+    <img
+        src="{{ asset('images/logo-emobility.png') }}"
+        alt="E-Mobility Rent"
+        class="em-brand-image"
+    >
+
+</a>
 
             <nav class="em-nav">
                 <a href="{{ route('home') }}" class="{{ request()->routeIs('home') ? 'active' : '' }}">Accueil</a>
+<a href="{{ route('recherche.index') }}"
+   class="{{ request()->routeIs(
+       'recherche.*',
+       'annonces.show',
+       'reservations.create'
+   ) ? 'active' : '' }}">
 
+    Recherche
+
+</a>
                 @auth
                     @php
                         $nbNotifs = \App\Models\Notification::where('id_utilisateur', Auth::id())
@@ -65,9 +79,20 @@
         <div class="em-main">
             {{-- Barre du haut --}}
             <header class="em-topbar">
-                <form action="{{ route('recherche.index') }}" method="GET">
-                    <input type="text" name="q" placeholder="Rechercher un véhicule, une réservation...">
-                </form>
+              @unless(request()->routeIs('home', 'login', 'register', '2fa.*'))
+
+    <form action="{{ route('recherche.index') }}" method="GET">
+
+        <input
+            type="text"
+            name="ville"
+            placeholder="Rechercher par ville..."
+            value="{{ request('ville') }}"
+        >
+
+    </form>
+
+@endunless
 
                 <div class="em-user">
                     @auth
