@@ -32,7 +32,9 @@
                     {{-- TODO: brancher les routes quand les pages existent --}}
                     <a href="#">Mes Locations</a>
 
-                    @if(Auth::user()->role === 'PARTENAIRE')
+                                        @if(Auth::user()->role === 'PARTENAIRE')
+                        <a href="{{ route('partenaire.annonces.index') }}"
+                            class="{{ request()->routeIs('partenaire.annonces.index') ? 'active' : '' }}">Mes annonces</a>
                         <a href="{{ route('partenaire.demandes.index') }}"
                             class="{{ request()->routeIs('partenaire.demandes.*') ? 'active' : '' }}">Réservations</a>
                     @else
