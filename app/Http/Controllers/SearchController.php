@@ -180,8 +180,8 @@ class SearchController extends Controller
         }
 
         $annoncesCarte = (clone $query)
-            ->get()
-            ->map(function ($annonce) {
+    ->get()
+    ->map(function ($annonce) use ($request) {
 
 
 
@@ -212,16 +212,14 @@ class SearchController extends Controller
 
                     'longitude' => $coordonnees[1],
 
-                    'photo_url' => $cheminPhoto
-                        ? asset($cheminPhoto)
-                        : null,
+                   'photo_url' => $cheminPhoto
+    ? asset('storage/' . ltrim($cheminPhoto, '/'))
+    : null,
 
-                    'reservation_url' => route(
-                        'reservations.create',
-                        [
-                            'idAnnonce' => $annonce->id_annonce
-                        ]
-                    ),
+               'detail_url' => route('annonces.show', array_merge(
+    ['id' => $annonce->id_annonce],
+    $request->only(['date_debut', 'date_fin'])
+)),
                 ];
             })
             ->filter()

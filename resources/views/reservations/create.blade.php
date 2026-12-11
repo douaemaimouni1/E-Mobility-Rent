@@ -72,7 +72,9 @@
                 @if($annonce->objet?->photoPrincipale?->chemin_photo)
 
                     <img
-                        src="{{ asset($annonce->objet->photoPrincipale->chemin_photo) }}"
+                       src="{{ asset('storage/' . ltrim(
+    $annonce->objet->photoPrincipale->chemin_photo, '/'
+)) }}"
                         alt="{{ $annonce->titre }}"
                         class="vehicle-image mb-3"
                     >
@@ -152,7 +154,7 @@
     class="form-control"
     min="{{ max(now()->toDateString(), $annonce->date_debut_disponibilite) }}"
     max="{{ $annonce->date_fin_disponibilite }}"
-    value="{{ old('date_debut') }}"
+   value="{{ old('date_debut', request('date_debut')) }}"
                         required
                     >
 
@@ -187,7 +189,7 @@
     class="form-control"
     min="{{ max(now()->toDateString(), $annonce->date_debut_disponibilite) }}"
     max="{{ $annonce->date_fin_disponibilite }}"
-    value="{{ old('date_fin') }}"
+    value="{{ old('date_fin', request('date_fin')) }}"
                         required
                     >
 
@@ -199,30 +201,40 @@
                         Mode de récupération
                     </label>
 
-                   <select
-    id="mode_recuperation"
-    name="mode_recuperation"
-    class="form-select"
->
+                  <select id="mode_recuperation"
+        name="mode_recuperation"
+        class="form-select">
 
-    <option
-        value="RETRAIT"
-        @selected(old('mode_recuperation') === 'RETRAIT')
-    >
+    <option value="RETRAIT"
+        @selected(old(
+            'mode_recuperation',
+            request()->boolean('livraison')
+                && $annonce->livraison_possible
+                ? 'LIVRAISON'
+                : 'RETRAIT'
+        ) === 'RETRAIT')>
+
         Retrait sur place
+
     </option>
 
     @if($annonce->livraison_possible)
-        <option
-            value="LIVRAISON"
-            @selected(old('mode_recuperation') === 'LIVRAISON')
-        >
+
+        <option value="LIVRAISON"
+            @selected(old(
+                'mode_recuperation',
+                request()->boolean('livraison')
+                    ? 'LIVRAISON'
+                    : 'RETRAIT'
+            ) === 'LIVRAISON')>
+
             Livraison à domicile
+
         </option>
+
     @endif
 
 </select>
-
                 </div>
 
                 <div class="mb-3 d-none" id="bloc_livraison">

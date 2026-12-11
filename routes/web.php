@@ -55,6 +55,7 @@ Route::get('/recherche', [SearchController::class, 'index'])
 
 Route::get('/annonces/{idAnnonce}/reserver', [ReservationController::class, 'create'])
     ->whereNumber('idAnnonce')
+    ->middleware(['auth', 'role:CLIENT'])
     ->name('reservations.create');
 
 Route::get('/annonces/{idAnnonce}/disponibilite', [ReservationController::class, 'verifierDisponibilite'])
@@ -63,6 +64,7 @@ Route::get('/annonces/{idAnnonce}/disponibilite', [ReservationController::class,
 
 Route::post('/annonces/{idAnnonce}/reserver', [ReservationController::class, 'store'])
     ->whereNumber('idAnnonce')
+     ->middleware(['auth', 'role:CLIENT'])
     ->name('reservations.store');
 
 Route::middleware('auth')->group(function () {

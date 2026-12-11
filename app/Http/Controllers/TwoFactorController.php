@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Mail;
 class TwoFactorController extends Controller
 {
     const MAX_ENVOIS     = 5;
-    const DUREE_SECONDES = 60;
+    const DUREE_SECONDES = 600;
     const BLOCAGE_MIN    = 15;
 
     private static function cle($id): string
@@ -107,10 +107,11 @@ class TwoFactorController extends Controller
         Cache::forget(self::cle($id));
 
         Auth::loginUsingId($id);
-        $request->session()->forget('2fa_user_id');
-        $request->session()->regenerate();
 
-        return redirect('/');
+$request->session()->forget('2fa_user_id');
+$request->session()->regenerate();
+
+return redirect()->intended(route('home'));
     }
 
     public function renvoyer(Request $request)
