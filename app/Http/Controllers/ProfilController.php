@@ -12,6 +12,17 @@ class ProfilController extends Controller
     public function show()
     {
         $u = Auth::user();
+        if ($u->role === 'ADMIN') {
+    return view('profil.show', [
+        'utilisateur'   => $u,
+        'stats'         => (object) ['nb' => 0, 'note' => null],
+        'objetsLoues'   => 0,
+        'historique'    => collect(),
+        'nbUtilisateurs'=> \App\Models\Utilisateur::count(),
+        'nbCategories'  => \App\Models\Categorie::count(),
+        'nbAnnonces'    => \App\Models\Annonce::where('statut', 'ACTIVE')->count(),
+    ]);
+}
 
     
         if ($u->role === 'PARTENAIRE') {

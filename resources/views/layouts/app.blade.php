@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -24,20 +23,22 @@
             <a href="{{ route('home') }}" class="{{ request()->routeIs('home') ? 'active' : '' }}">Accueil</a>
 
             @auth
-                {{-- TODO: brancher les routes quand les pages existent --}}
-                <a href="#">Mes Locations</a>
-                <a href="#">Réservations</a>
-                <a href="#">Évaluations</a>
-                <a href="#">Notifications</a>
-                @if(Auth::user()->role === 'ADMIN')
-                    <a href="#">Espace Agent</a>
-                @endif
-                <a href="{{ route('profil.show') }}" class="{{ request()->routeIs('profil.*') ? 'active' : '' }}">Mon profil</a>
-                <a href="#">Paramètres</a>
-            @else
-                <a href="{{ route('login') }}" class="{{ request()->routeIs('login') ? 'active' : '' }}">Connexion</a>
-                <a href="{{ route('register') }}" class="{{ request()->routeIs('register') ? 'active' : '' }}">Inscription</a>
-            @endauth
+           @if(Auth::user()->role === 'ADMIN')
+        <a href="{{ route('admin.dashboard') }}" class="{{ request()->routeIs('admin.dashboard') ? 'active' : '' }}">Tableau de bord</a>
+        <a href="{{ route('admin.categories.index') }}" class="{{ request()->routeIs('admin.categories.*') ? 'active' : '' }}">Catégories</a>
+        <a href="{{ route('admin.utilisateurs.index') }}" class="{{ request()->routeIs('admin.utilisateurs.*') ? 'active' : '' }}">Utilisateurs</a>
+         @else
+        {{-- TODO: brancher les routes quand les pages existent --}}
+        <a href="#">Mes Locations</a>
+        <a href="#">Réservations</a>
+        <a href="#">Évaluations</a>
+        <a href="#">Notifications</a>
+    @endif
+    <a href="{{ route('profil.show') }}" class="{{ request()->routeIs('profil.*') ? 'active' : '' }}">Mon profil</a>
+@else
+    <a href="{{ route('login') }}" class="{{ request()->routeIs('login') ? 'active' : '' }}">Connexion</a>
+    <a href="{{ route('register') }}" class="{{ request()->routeIs('register') ? 'active' : '' }}">Inscription</a>
+@endauth
         </nav>
     </aside>
 
@@ -55,8 +56,8 @@
                         <small class="text-muted">{{ ucfirst(strtolower(Auth::user()->role)) }}</small>
                     </div>
                     <a href="{{ route('profil.show') }}" style="text-decoration:none">
-    <span class="em-avatar">{{ strtoupper(substr(Auth::user()->prenom, 0, 1)) }}{{ strtoupper(substr(Auth::user()->nom, 0, 1)) }}</span>
-</a>
+                        <span class="em-avatar">{{ strtoupper(substr(Auth::user()->prenom, 0, 1)) }}{{ strtoupper(substr(Auth::user()->nom, 0, 1)) }}</span>
+                    </a>
                     <form method="POST" action="{{ route('logout') }}">
                         @csrf
                         <button class="btn btn-outline-dark btn-sm">Déconnexion</button>

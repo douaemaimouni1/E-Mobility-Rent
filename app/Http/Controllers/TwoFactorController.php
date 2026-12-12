@@ -110,7 +110,9 @@ class TwoFactorController extends Controller
         $request->session()->forget('2fa_user_id');
         $request->session()->regenerate();
 
-        return redirect('/');
+    return Auth::user()->role === 'ADMIN'
+    ? redirect()->route('admin.dashboard')
+    : redirect('/');
     }
 
     public function renvoyer(Request $request)

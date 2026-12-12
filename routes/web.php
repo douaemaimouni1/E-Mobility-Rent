@@ -1,6 +1,9 @@
 
 <?php
 
+use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\UtilisateurController;
+use App\Http\Controllers\Admin\CategorieController;
 use App\Http\Controllers\TwoFactorController;
 use App\Http\Controllers\ClientController;
 use App\Http\Controllers\ProfilController;
@@ -80,3 +83,16 @@ Route::middleware('role:PARTENAIRE,ADMIN')->group(function () {
 Route::get('/verification', [TwoFactorController::class, 'show'])->name('2fa.show');
 Route::post('/verification', [TwoFactorController::class, 'verify'])->name('2fa.verify');
 Route::post('/verification/renvoyer', [TwoFactorController::class, 'renvoyer'])->name('2fa.resend');
+
+Route::middleware('role:ADMIN')->prefix('admin')->group(function () {
+    Route::get('/categories', [CategorieController::class, 'index'])->name('admin.categories.index');
+    Route::post('/categories', [CategorieController::class, 'store'])->name('admin.categories.store');
+    Route::put('/categories/{id}', [CategorieController::class, 'update'])->whereNumber('id')->name('admin.categories.update');
+    Route::delete('/categories/{id}', [CategorieController::class, 'destroy'])->whereNumber('id')->name('admin.categories.destroy');
+    Route::get('/', [DashboardController::class, 'index'])->name('admin.dashboard');
+});
+
+Route::get('/utilisateurs', [UtilisateurController::class, 'index'])->name('admin.utilisateurs.index');
+Route::patch('/utilisateurs/{id}/statut', [UtilisateurController::class, 'toggleStatut'])->whereNumber('id')->name('admin.utilisateurs.statut');
+Route::delete('/utilisateurs/{id}', [UtilisateurController::class, 'destroy'])->whereNumber('id')->name('admin.utilisateurs.destroy');
+
