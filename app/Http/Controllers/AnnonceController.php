@@ -6,14 +6,18 @@ use App\Models\Annonce;
 use App\Models\Categorie;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use App\Models\Reservation;
+use App\Models\Utilisateur;
+use App\Services\NotificationService;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 
 class AnnonceController extends Controller
 {
-    // Afficher le formulaire d'ajout
     public function create()
     {
         $categories = Categorie::orderBy('nom')->get();
@@ -21,7 +25,6 @@ class AnnonceController extends Controller
         return view('annonces.create', compact('categories'));
     }
 
-    // Enregistrer une nouvelle annonce
     public function store(Request $request)
     {
         $validator = Validator::make($request->all(), [
@@ -94,14 +97,8 @@ class AnnonceController extends Controller
         $photosEnregistrees = [];
 
         try {
-            $idAnnonce = DB::transaction(function () use (
-                $validated,
-                $request,
-                $partenaire,
-                $livraisonPossible,
-                &$photosEnregistrees
-            ) {
-                // Enregistrer l'objet
+            $idAnnonce = DB::transaction(function () use ($validated, $request, $partenaire, $livraisonPossible, &$photosEnregistrees) {
+
                 $idObjet = DB::table('objet')->insertGetId([
                     'id_proprietaire' => $partenaire->id_utilisateur,
                     'id_categorie' => $validated['id_categorie'],
@@ -113,7 +110,6 @@ class AnnonceController extends Controller
                     'type_objet' => $validated['type_objet'],
                 ], 'id_objet');
 
-                // Caractéristiques spécifiques
                 if ($validated['type_objet'] === 'VEHICULE') {
                     DB::table('vehicule')->insert([
                         'id_objet' => $idObjet,
@@ -131,7 +127,6 @@ class AnnonceController extends Controller
                     ]);
                 }
 
-                // Enregistrer l'annonce
                 $idAnnonce = DB::table('annonce')->insertGetId([
                     'id_objet' => $idObjet,
                     'titre' => $validated['titre'],
@@ -179,12 +174,18 @@ class AnnonceController extends Controller
             throw $e;
         }
 
+        $this->notifierClients(
+            (int) $idAnnonce,
+            'Nouvelle annonce',
+            'Une nouvelle annonce est disponible : « ' . $validated['titre'] . ' » à ' . $validated['ville'] . '.',
+            (int) $partenaire->id_utilisateur
+        );
+
         return redirect()
             ->route('annonces.show', ['id' => $idAnnonce])
             ->with('success', 'Votre annonce a été publiée avec succès.');
     }
 
-    // Afficher le formulaire de modification
     public function edit($id)
     {
         $annonce = Annonce::with([
@@ -295,7 +296,6 @@ class AnnonceController extends Controller
 
         $validated = $validator->validate();
 
-        // Photos à supprimer
         $idsPhotosASupprimer = array_unique(
             $validated['supprimer_photos'] ?? []
         );
@@ -309,7 +309,6 @@ class AnnonceController extends Controller
             abort(422, 'Une photo sélectionnée ne correspond pas à cette annonce.');
         }
 
-        // Photo principale choisie
         $photoPrincipaleId = $validated['photo_principale'] ?? null;
 
         if ($photoPrincipaleId !== null) {
@@ -326,7 +325,6 @@ class AnnonceController extends Controller
             }
         }
 
-        // Limite de 8 photos
         $nombrePhotosRestantes = $annonce->objet->photos->count()
             - count($idsPhotosASupprimer);
 
@@ -344,17 +342,8 @@ class AnnonceController extends Controller
         $photosEnregistrees = [];
 
         try {
-            DB::transaction(function () use (
-                $annonce,
-                $idObjet,
-                $validated,
-                $request,
-                $livraisonPossible,
-                $idsPhotosASupprimer,
-                $photoPrincipaleId,
-                &$photosEnregistrees
-            ) {
-                // Modifier l'objet
+            DB::transaction(function () use ($annonce, $idObjet, $validated, $request, $livraisonPossible, $idsPhotosASupprimer, $photoPrincipaleId, &$photosEnregistrees) {
+
                 DB::table('objet')->where('id_objet', $idObjet)->update([
                     'id_categorie' => $validated['id_categorie'],
                     'nom' => $validated['nom'],
@@ -364,7 +353,6 @@ class AnnonceController extends Controller
                     'etat' => $validated['etat'] ?? null,
                 ]);
 
-                // Modifier les caractéristiques
                 if ($validated['type_objet'] === 'VEHICULE') {
                     DB::table('vehicule')->updateOrInsert(
                         ['id_objet' => $idObjet],
@@ -386,7 +374,6 @@ class AnnonceController extends Controller
                     );
                 }
 
-                // Modifier l'annonce
                 DB::table('annonce')
                     ->where('id_annonce', $annonce->id_annonce)
                     ->update([
@@ -402,7 +389,6 @@ class AnnonceController extends Controller
                             : 0,
                     ]);
 
-                // Supprimer les photos sélectionnées de la base
                 if (!empty($idsPhotosASupprimer)) {
                     DB::table('photo')
                         ->where('id_objet', $idObjet)
@@ -410,7 +396,6 @@ class AnnonceController extends Controller
                         ->delete();
                 }
 
-                // Définir la photo principale
                 if ($photoPrincipaleId !== null) {
                     DB::table('photo')
                         ->where('id_objet', $idObjet)
@@ -440,7 +425,6 @@ class AnnonceController extends Controller
                     }
                 }
 
-                // Ajouter les nouvelles photos
                 if ($request->hasFile('photos')) {
                     foreach ($request->file('photos') as $photo) {
                         $chemin = $photo->store('annonces', 'public');
@@ -475,19 +459,80 @@ class AnnonceController extends Controller
             throw $e;
         }
 
-        // Supprimer les anciens fichiers après validation de la transaction
         if ($photosASupprimer->isNotEmpty()) {
             Storage::disk('public')->delete(
                 $photosASupprimer->values()->all()
             );
         }
 
+        $this->notifierClients(
+            (int) $annonce->id_annonce,
+            'Annonce modifiée',
+            'L\'annonce « ' . $validated['titre'] . ' » a été modifiée.',
+            (int) auth()->user()->id_utilisateur
+        );
+
         return redirect()
             ->route('annonces.show', ['id' => $annonce->id_annonce])
             ->with('success', 'Votre annonce a été modifiée avec succès.');
     }
 
-    // Afficher les détails d'une annonce
+    public function archiver($id)
+    {
+        $annonce = Annonce::with('objet')->findOrFail($id);
+
+        // Vérifier que l'annonce appartient au partenaire connecté
+        if ($annonce->objet->id_proprietaire != auth()->user()->id_utilisateur) {
+            abort(403, 'Vous ne pouvez pas archiver cette annonce.');
+        }
+
+        // Vérifier que l'annonce est encore active
+        if ($annonce->statut !== 'ACTIVE') {
+            return back()->with('error', 'Cette annonce n’est pas active.');
+        }
+
+        // Archiver l'annonce sans supprimer ses données
+        $annonce->statut = 'ARCHIVEE';
+        $annonce->save();
+
+        return redirect()
+        ->route('partenaire.annonces.index')            ->with('success', 'Votre annonce a été archivée avec succès.');
+    }
+
+        
+    public function mesAnnonces()
+    {
+        $annonces = Annonce::with('objet.photos')
+            ->whereHas('objet', function ($q) {
+                $q->where('id_proprietaire', auth()->user()->id_utilisateur);
+            })
+            ->orderByRaw("FIELD(statut, 'ACTIVE', 'ARCHIVEE', 'SUSPENDUE')")
+            ->orderByDesc('id_annonce')
+            ->get();
+
+        return view('partenaire.annonces', compact('annonces'));
+    }
+
+    public function desarchiver($id)
+    {
+        $annonce = Annonce::with('objet')->findOrFail($id);
+
+        if ($annonce->objet->id_proprietaire != auth()->user()->id_utilisateur) {
+            abort(403, 'Vous ne pouvez pas désarchiver cette annonce.');
+        }
+
+        if ($annonce->statut !== 'ARCHIVEE') {
+            return back()->with('error', 'Seule une annonce archivée peut être réactivée.');
+        }
+
+        $annonce->statut = 'ACTIVE';
+        $annonce->save();
+
+        return redirect()
+            ->route('partenaire.annonces.index')
+            ->with('success', 'Votre annonce est de nouveau en ligne.');
+    }
+
     public function show($id)
     {
         $annonce = Annonce::with([
@@ -501,7 +546,6 @@ class AnnonceController extends Controller
 
         $proprio = $annonce->objet->proprietaire;
 
-        // Avis visibles sur cette annonce
         $avis = DB::table('avis')
             ->join('reservation', 'avis.id_reservation', '=', 'reservation.id_reservation')
             ->join('utilisateur', 'avis.id_auteur', '=', 'utilisateur.id_utilisateur')
@@ -512,7 +556,6 @@ class AnnonceController extends Controller
             ->orderByDesc('avis.date_evaluation')
             ->get();
 
-        // Statistiques du propriétaire
         $statsProprio = DB::table('avis')
             ->join('reservation', 'avis.id_reservation', '=', 'reservation.id_reservation')
             ->join('annonce', 'reservation.id_annonce', '=', 'annonce.id_annonce')
@@ -530,7 +573,6 @@ class AnnonceController extends Controller
             ->where('reservation.statut', 'TERMINEE')
             ->count();
 
-        // Objets similaires
         $similaires = Annonce::with('objet.photos')
             ->where('statut', 'ACTIVE')
             ->where('id_annonce', '!=', $annonce->id_annonce)
@@ -540,7 +582,6 @@ class AnnonceController extends Controller
             ->limit(3)
             ->get();
 
-        // Jours déjà réservés
         $joursReserves = [];
         $reservations = $annonce->reservations()
             ->whereIn('statut', ['CONFIRMEE', 'EN_COURS'])
@@ -562,7 +603,18 @@ class AnnonceController extends Controller
             ->startOfMonth()
             ->max($dispoDebut->copy()->startOfMonth());
 
+        $reservationEnCours = null;
+
+        if (Auth::check()) {
+            $reservationEnCours = Reservation::where('id_annonce', $annonce->id_annonce)
+                ->where('id_client', Auth::user()->id_utilisateur)
+                ->whereIn('statut', ['EN_ATTENTE', 'CONFIRMEE', 'EN_COURS'])
+                ->latest('id_reservation')
+                ->first();
+        }
+
         return view('annonces.show', compact(
+            'reservationEnCours',
             'annonce',
             'avis',
             'statsProprio',
@@ -571,5 +623,24 @@ class AnnonceController extends Controller
             'joursReserves',
             'mois'
         ));
+    }
+
+    private function notifierClients(int $idAnnonce, string $titre, string $contenu, int $exclureId): void
+    {
+        try {
+            $ids = Utilisateur::where('role', 'CLIENT')
+                ->where('compte_actif', true)
+                ->where('notifications_actives', true)
+                ->where('id_utilisateur', '!=', $exclureId)
+                ->pluck('id_utilisateur');
+
+            $service = app(NotificationService::class);
+
+            foreach ($ids as $id) {
+                $service->creer($id, $titre, $contenu, 'ANNONCE', $idAnnonce);
+            }
+        } catch (\Throwable $e) {
+            Log::error('Notifications annonce non créées : ' . $e->getMessage());
+        }
     }
 }

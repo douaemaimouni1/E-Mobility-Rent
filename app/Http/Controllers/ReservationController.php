@@ -13,19 +13,17 @@ use Illuminate\Validation\ValidationException;
 
 class ReservationController extends Controller
 {
-
     public function create(int $idAnnonce)
     {
         $annonce = Annonce::with([
             'objet.categorie',
             'objet.photoPrincipale'
         ])
-        ->where('statut', 'ACTIVE')
-        ->findOrFail($idAnnonce);
+            ->where('statut', 'ACTIVE')
+            ->findOrFail($idAnnonce);
 
         return view('reservations.create', compact('annonce'));
     }
-
 
     public function verifierDisponibilite(
         Request $request,
@@ -44,7 +42,6 @@ class ReservationController extends Controller
                 'after_or_equal:date_debut'
             ]
         ]);
-
 
         $annonce = Annonce::where('statut', 'ACTIVE')
             ->findOrFail($idAnnonce);
@@ -74,13 +71,13 @@ class ReservationController extends Controller
             'id_annonce',
             $idAnnonce
         )
-        ->whereIn('statut', [
-            'CONFIRMEE',
-            'EN_COURS'
-        ])
-        ->whereDate('date_debut', '<=', $data['date_fin'])
-        ->whereDate('date_fin', '>=', $data['date_debut'])
-        ->exists();
+            ->whereIn('statut', [
+                'CONFIRMEE',
+                'EN_COURS'
+            ])
+            ->whereDate('date_debut', '<=', $data['date_fin'])
+            ->whereDate('date_fin', '>=', $data['date_debut'])
+            ->exists();
 
         if ($reservationExistante) {
             return response()->json([
@@ -95,186 +92,183 @@ class ReservationController extends Controller
         ]);
     }
 
-        public function store(Request $request, int $idAnnonce)
+    public function store(Request $request, int $idAnnonce)
     {
-
-    $client = $request->user();
-
-    if (
-        !$client ||
-        !$client->getAttribute('id_utilisateur') ||
-        $client->getAttribute('role') !== 'CLIENT' ||
-        !$client->getAttribute('compte_actif')
-    ) {
-        return back()
-            ->withErrors([
-                'auth' => 'Vous devez être connecté avec un compte client actif pour réserver.'
-            ])
-            ->withInput();
-    }
-
-    $idClient = $client->getAttribute('id_utilisateur');
-
-    $data = $request->validate([
-        'date_debut' => [
-            'required',
-            'date_format:Y-m-d',
-            'after_or_equal:today'
-        ],
-
-        'date_fin' => [
-            'required',
-            'date_format:Y-m-d',
-            'after_or_equal:date_debut'
-        ],
-
-        'mode_recuperation' => [
-            'required',
-            Rule::in(['RETRAIT', 'LIVRAISON'])
-        ],
-
-        'adresse_livraison' => [
-            'nullable',
-            'required_if:mode_recuperation,LIVRAISON',
-            'string',
-            'max:255'
-        ]
-    ]);
-
-    $reservation = DB::transaction(function () use (
-        $idAnnonce,
-        $idClient,
-        $data
-    ) {
-        $annonce = Annonce::where('statut', 'ACTIVE')
-            ->lockForUpdate()
-            ->findOrFail($idAnnonce);
-
-        $debut = Carbon::parse($data['date_debut']);
-        $fin = Carbon::parse($data['date_fin']);
-
-
-        $debutDisponible = Carbon::parse(
-            $annonce->date_debut_disponibilite
-        );
-
-        $finDisponible = Carbon::parse(
-            $annonce->date_fin_disponibilite
-        );
+        $client = $request->user();
 
         if (
-            $debut->lt($debutDisponible) ||
-            $fin->gt($finDisponible)
+            !$client ||
+            !$client->getAttribute('id_utilisateur') ||
+            $client->getAttribute('role') !== 'CLIENT' ||
+            !$client->getAttribute('compte_actif')
         ) {
-            throw ValidationException::withMessages([
-                'date_debut' =>
-                    'Les dates choisies sont en dehors de la période de disponibilité.'
-            ]);
+            return back()
+                ->withErrors([
+                    'auth' => 'Vous devez être connecté avec un compte client actif pour réserver.'
+                ])
+                ->withInput();
         }
 
-        $dejaReserve = Reservation::where(
-            'id_annonce',
-            $idAnnonce
-        )
-        ->whereIn('statut', [
-            'CONFIRMEE',
-            'EN_COURS'
-        ])
-        ->whereDate('date_debut', '<=', $data['date_fin'])
-        ->whereDate('date_fin', '>=', $data['date_debut'])
-        ->exists();
+        $idClient = $client->getAttribute('id_utilisateur');
 
-        if ($dejaReserve) {
-            throw ValidationException::withMessages([
-                'date_debut' =>
-                    'Ce véhicule est déjà réservé pour cette période.'
-            ]);
-        }
+        $data = $request->validate([
+            'date_debut' => [
+                'required',
+                'date_format:Y-m-d',
+                'after_or_equal:today'
+            ],
 
-        if (
-            $data['mode_recuperation'] === 'LIVRAISON' &&
-            !$annonce->livraison_possible
-        ) {
-            throw ValidationException::withMessages([
-                'mode_recuperation' =>
-                    'La livraison n’est pas disponible pour cette annonce.'
-            ]);
-        }
+            'date_fin' => [
+                'required',
+                'date_format:Y-m-d',
+                'after_or_equal:date_debut'
+            ],
 
-        $nombreJours = (int) $debut->diffInDays($fin) + 1;
+            'mode_recuperation' => [
+                'required',
+                Rule::in(['RETRAIT', 'LIVRAISON'])
+            ],
 
-        $prixJourCentimes = (int) round(
-            (float) $annonce->prix_jour * 100
-        );
+            'adresse_livraison' => [
+                'nullable',
+                'required_if:mode_recuperation,LIVRAISON',
+                'string',
+                'max:255'
+            ]
+        ]);
 
-        $montantLocationCentimes =
-            $nombreJours * $prixJourCentimes;
+        $reservation = DB::transaction(function () use ($idAnnonce, $idClient, $data) {
+            $annonce = Annonce::where('statut', 'ACTIVE')
+                ->lockForUpdate()
+                ->findOrFail($idAnnonce);
 
-        $fraisLivraisonCentimes = 0;
+            $debut = Carbon::parse($data['date_debut']);
+            $fin = Carbon::parse($data['date_fin']);
 
-        if ($data['mode_recuperation'] === 'LIVRAISON') {
-            $fraisLivraisonCentimes = (int) round(
-                (float) $annonce->prix_livraison * 100
+            $debutDisponible = Carbon::parse(
+                $annonce->date_debut_disponibilite
             );
-        }
 
-        $montantTotalCentimes =
-            $montantLocationCentimes +
-            $fraisLivraisonCentimes;
+            $finDisponible = Carbon::parse(
+                $annonce->date_fin_disponibilite
+            );
 
-        $reservation = new Reservation();
+            if (
+                $debut->lt($debutDisponible) ||
+                $fin->gt($finDisponible)
+            ) {
+                throw ValidationException::withMessages([
+                    'date_debut' =>
+                        'Les dates choisies sont en dehors de la période de disponibilité.'
+                ]);
+            }
 
-        $reservation->id_client = $idClient;
-        $reservation->id_annonce = $idAnnonce;
+            $dejaReserve = Reservation::where(
+                'id_annonce',
+                $idAnnonce
+            )
+                ->whereIn('statut', [
+                    'CONFIRMEE',
+                    'EN_COURS'
+                ])
+                ->whereDate('date_debut', '<=', $data['date_fin'])
+                ->whereDate('date_fin', '>=', $data['date_debut'])
+                ->exists();
 
-        $reservation->date_debut = $data['date_debut'];
-        $reservation->date_fin = $data['date_fin'];
+            if ($dejaReserve) {
+                throw ValidationException::withMessages([
+                    'date_debut' =>
+                        'Ce véhicule est déjà réservé pour cette période.'
+                ]);
+            }
 
-        $reservation->montant_location = number_format(
-            $montantLocationCentimes / 100,
-            2,
-            '.',
-            ''
-        );
+            if (
+                $data['mode_recuperation'] === 'LIVRAISON' &&
+                !$annonce->livraison_possible
+            ) {
+                throw ValidationException::withMessages([
+                    'mode_recuperation' =>
+                        'La livraison n’est pas disponible pour cette annonce.'
+                ]);
+            }
 
-        $reservation->frais_livraison = number_format(
-            $fraisLivraisonCentimes / 100,
-            2,
-            '.',
-            ''
-        );
+            $nombreJours = (int) $debut->diffInDays($fin) + 1;
 
-        $reservation->montant_total = number_format(
-            $montantTotalCentimes / 100,
-            2,
-            '.',
-            ''
-        );
+            $prixJourCentimes = (int) round(
+                (float) $annonce->prix_jour * 100
+            );
 
-        $reservation->mode_recuperation =
-            $data['mode_recuperation'];
+            $montantLocationCentimes =
+                $nombreJours * $prixJourCentimes;
 
-        $reservation->adresse_livraison =
-            $data['mode_recuperation'] === 'LIVRAISON'
+            $fraisLivraisonCentimes = 0;
+
+            if ($data['mode_recuperation'] === 'LIVRAISON') {
+                $fraisLivraisonCentimes = (int) round(
+                    (float) $annonce->prix_livraison * 100
+                );
+            }
+
+            $montantTotalCentimes =
+                $montantLocationCentimes +
+                $fraisLivraisonCentimes;
+
+            $reservation = new Reservation();
+
+            $reservation->id_client = $idClient;
+            $reservation->id_annonce = $idAnnonce;
+
+            $reservation->date_debut = $data['date_debut'];
+            $reservation->date_fin = $data['date_fin'];
+
+            $reservation->montant_location = number_format(
+                $montantLocationCentimes / 100,
+                2,
+                '.',
+                ''
+            );
+
+            $reservation->frais_livraison = number_format(
+                $fraisLivraisonCentimes / 100,
+                2,
+                '.',
+                ''
+            );
+
+            $reservation->montant_total = number_format(
+                $montantTotalCentimes / 100,
+                2,
+                '.',
+                ''
+            );
+
+            $reservation->mode_recuperation =
+                $data['mode_recuperation'];
+
+            $reservation->adresse_livraison =
+                $data['mode_recuperation'] === 'LIVRAISON'
                 ? $data['adresse_livraison']
                 : null;
 
-        $reservation->statut = 'EN_ATTENTE';
+            $reservation->statut = 'EN_ATTENTE';
 
-        $reservation->save();
+            $reservation->save();
 
-        return $reservation;
-    });
+            return $reservation;
+        });
 
-    return redirect()
-        ->route('reservations.create', [
-            'idAnnonce' => $idAnnonce
-        ])
-        ->with(
-            'success',
-            'Votre demande de réservation n°' .
-            $reservation->id_reservation .
-            ' a été enregistrée avec succès.'
-        );
-}
+
+        app(\App\Services\ReservationNotificationService::class)->demandeRecue($reservation);
+
+        return redirect()
+            ->route('reservations.create', [
+                'idAnnonce' => $idAnnonce
+            ])
+            ->with(
+                'success',
+                'Votre demande de réservation n°' .
+                $reservation->id_reservation .
+                ' a été enregistrée avec succès.'
+            );
+    }
 }
