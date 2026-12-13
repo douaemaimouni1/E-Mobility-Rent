@@ -17,11 +17,41 @@
     <div class="alert alert-danger">{{ session('error') }}</div>
 @endif
 
+{{-- Chiffres clés (maquette 7) --}}
+@php
+    // Une annonce archivée ne compte pas comme premium en cours
+    $nbPremium = $annonces->filter(function ($a) {
+        return $a->statut === 'ACTIVE' && $a->premiums
+            ->where('statut', 'ACTIVE')
+            ->contains(fn ($p) => \Carbon\Carbon::parse($p->date_fin)->isFuture());
+    })->count();
+@endphp
+
+<div class="em-grid-3 mb-3">
+    <div class="em-card em-stat">
+        <small>Total des annonces</small>
+        <strong>{{ $annonces->count() }}</strong>
+    </div>
+    <div class="em-card em-stat">
+        <small>Annonces actives</small>
+        <strong>{{ $annonces->where('statut', 'ACTIVE')->count() }}</strong>
+    </div>
+    <div class="em-card em-stat">
+        <small>Premium en cours</small>
+        <strong>{{ $nbPremium }}</strong>
+    </div>
+</div>
+
 <div class="em-card">
     @forelse($annonces as $annonce)
         @php
             $photo = $annonce->objet->photos->firstWhere('est_principale', true)
                 ?? $annonce->objet->photos->first();
+
+            // Premium en cours (annonce en ligne, premium actif et pas encore terminé)
+            $premiumActif = $annonce->statut !== 'ACTIVE' ? null : $annonce->premiums
+                ->where('statut', 'ACTIVE')
+                ->first(fn ($p) => \Carbon\Carbon::parse($p->date_fin)->isFuture());
         @endphp
 
         <div class="em-hist">
@@ -35,7 +65,18 @@
                 </div>
                 <div>
                     <strong>{{ $annonce->titre }}</strong>
-                    <small>{{ $annonce->ville }} · {{ number_format($annonce->prix_jour, 0, ',', ' ') }} MAD/jour</small>
+                    <small>
+                        {{ $annonce->objet->categorie->nom ?? 'Sans catégorie' }}
+                        · {{ $annonce->ville }}
+                        · {{ number_format($annonce->prix_jour, 0, ',', ' ') }} MAD/jour
+                    </small>
+                    <small>
+                        Publiée le {{ $annonce->date_publication ? \Carbon\Carbon::parse($annonce->date_publication)->format('d/m/Y') : '-' }}
+                    </small>
+                    @if($premiumActif)
+                        <br><span class="em-vehicle-premium">PREMIUM</span>
+                        <small>jusqu'au {{ \Carbon\Carbon::parse($premiumActif->date_fin)->format('d/m/Y') }}</small>
+                    @endif
                 </div>
             </div>
 
@@ -53,6 +94,10 @@
                 @endif
 
                 <a href="{{ route('partenaire.annonces.edit', $annonce->id_annonce) }}" class="em-btn em-btn-yellow">Modifier</a>
+
+                @if($annonce->statut === 'ACTIVE' && !$premiumActif)
+                    <a href="{{ route('partenaire.annonces.premium.choisir', $annonce->id_annonce) }}" class="em-btn em-btn-dark">Mettre en premium</a>
+                @endif
 
                 @if($annonce->statut === 'ACTIVE')
                     <form action="{{ route('partenaire.annonces.archiver', $annonce->id_annonce) }}" method="POST" class="m-0"

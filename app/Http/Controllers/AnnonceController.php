@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Annonce;
 use App\Models\Categorie;
+use App\Models\Premium;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -18,6 +19,13 @@ use Illuminate\Validation\Rule;
 
 class AnnonceController extends Controller
 {
+    // Tarifs premium : durée en jours => prix en MAD
+    public const TARIFS_PREMIUM = [
+        7  => 50,
+        15 => 90,
+        30 => 150,
+    ];
+
     public function create()
     {
         $categories = Categorie::orderBy('nom')->get();
@@ -502,7 +510,7 @@ class AnnonceController extends Controller
         
     public function mesAnnonces()
     {
-        $annonces = Annonce::with('objet.photos')
+        $annonces = Annonce::with(['objet.photos', 'objet.categorie', 'premiums'])
             ->whereHas('objet', function ($q) {
                 $q->where('id_proprietaire', auth()->user()->id_utilisateur);
             })
@@ -531,6 +539,76 @@ class AnnonceController extends Controller
         return redirect()
             ->route('partenaire.annonces.index')
             ->with('success', 'Votre annonce est de nouveau en ligne.');
+    }
+
+    public function choisirPremium($id)
+    {
+        $annonce = Annonce::with(['objet.photos', 'objet.categorie'])->findOrFail($id);
+
+        // L'annonce doit appartenir au partenaire connecté (RG21)
+        if ($annonce->objet->id_proprietaire != auth()->user()->id_utilisateur) {
+            abort(403, 'Vous ne pouvez pas mettre cette annonce en premium.');
+        }
+
+        // Seule une annonce en ligne peut devenir premium
+        if ($annonce->statut !== 'ACTIVE') {
+            return redirect()
+                ->route('partenaire.annonces.index')
+                ->with('error', 'Seule une annonce active peut devenir premium.');
+        }
+
+        $tarifs = self::TARIFS_PREMIUM;
+
+        return view('partenaire.premium', compact('annonce', 'tarifs'));
+    }
+
+    public function activerPremium(Request $request, $id)
+    {
+        $annonce = Annonce::with('objet')->findOrFail($id);
+
+        // L'annonce doit appartenir au partenaire connecté (RG21)
+        if ($annonce->objet->id_proprietaire != auth()->user()->id_utilisateur) {
+            abort(403, 'Vous ne pouvez pas mettre cette annonce en premium.');
+        }
+
+        // Seule une annonce en ligne peut devenir premium
+        if ($annonce->statut !== 'ACTIVE') {
+            return back()->with('error', 'Seule une annonce active peut devenir premium.');
+        }
+
+        // La durée doit être 7, 15 ou 30 jours (BF-15, RG5)
+        $validated = $request->validate([
+            'duree_jours' => ['required', Rule::in(array_keys(self::TARIFS_PREMIUM))],
+        ]);
+
+        $duree = (int) $validated['duree_jours'];
+
+        // Refuser si un premium est déjà en cours pour cette annonce
+        $dejaPremium = Premium::where('id_annonce', $annonce->id_annonce)
+            ->where('statut', 'ACTIVE')
+            ->where('date_fin', '>=', now())
+            ->exists();
+
+        if ($dejaPremium) {
+            return back()->with('error', 'Cette annonce est déjà premium.');
+        }
+
+        // Activer le premium tout de suite (pas de paiement en ligne)
+        $debut = now();
+        $fin = now()->addDays($duree);
+
+        Premium::create([
+            'id_annonce'  => $annonce->id_annonce,
+            'duree_jours' => $duree,
+            'montant'     => self::TARIFS_PREMIUM[$duree],
+            'date_debut'  => $debut,
+            'date_fin'    => $fin,
+            'statut'      => 'ACTIVE',
+        ]);
+
+        return redirect()
+            ->route('partenaire.annonces.index')
+            ->with('success', 'Votre annonce est premium jusqu\'au ' . $fin->format('d/m/Y') . '.');
     }
 
     public function show($id)

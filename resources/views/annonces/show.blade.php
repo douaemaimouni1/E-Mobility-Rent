@@ -144,34 +144,30 @@
                 </div>
 
 
-                {{-- PHOTOS SECONDAIRES --}}
+                {{-- PHOTOS SECONDAIRES : seulement celles qui existent --}}
 
-                <div class="em-thumbs">
+                @if($autres->isNotEmpty())
 
-                    @for($i = 0; $i < 4; $i++)
+                    <div class="em-thumbs">
 
-                        <div class="em-photo">
+                        @foreach($autres as $i => $photo)
 
-                            @if(isset($autres[$i]))
+                            <div class="em-photo">
 
                                 <img
-                                    src="{{ $urlPhoto($autres[$i]->chemin_photo) }}"
+                                    src="{{ $urlPhoto($photo->chemin_photo) }}"
                                     alt="Photo {{ $i + 1 }} de {{ $annonce->titre }}"
                                     class="photo-secondaire"
                                     style="cursor:pointer;"
                                     loading="lazy">
 
-                            @else
+                            </div>
 
-                                <span>[ ]</span>
+                        @endforeach
 
-                            @endif
+                    </div>
 
-                        </div>
-
-                    @endfor
-
-                </div>
+                @endif
 
             </div>
 
