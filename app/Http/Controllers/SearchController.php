@@ -29,7 +29,7 @@ class SearchController extends Controller
             'objet.categorie',
             'objet.photoPrincipale'
         ])
-        ->where('statut', 'ACTIVE');
+        ->disponible();
 
         if ($request->filled('ville')) {
 

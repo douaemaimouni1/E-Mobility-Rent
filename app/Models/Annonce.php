@@ -16,6 +16,17 @@ class Annonce extends Model
         'livraison_possible', 'prix_livraison', 'statut',
     ];
 
+    public function scopeDisponible($query)
+    {
+        return $query->where('statut', 'ACTIVE')
+            ->whereDoesntHave('reservations', fn($q) => $q->bloquante());
+    }
+
+    public function estReservee(): bool
+    {
+        return $this->reservations()->bloquante()->exists();
+    }
+
     // Une annonce concerne un objet
     public function objet()
     {

@@ -22,6 +22,12 @@ class ReservationController extends Controller
             ->where('statut', 'ACTIVE')
             ->findOrFail($idAnnonce);
 
+        if ($annonce->estReservee()) {
+            return redirect()
+                ->route('reservations.index')
+                ->withErrors(['demande' => 'Cette annonce est déjà réservée.']);
+        }
+
         return view('reservations.create', compact('annonce'));
     }
 
@@ -45,6 +51,13 @@ class ReservationController extends Controller
 
         $annonce = Annonce::where('statut', 'ACTIVE')
             ->findOrFail($idAnnonce);
+
+        if ($annonce->estReservee()) {
+            return response()->json([
+                'disponible' => false,
+                'message' => 'Cette annonce est déjà réservée.'
+            ]);
+        }
 
         $dateDebut = Carbon::parse($data['date_debut']);
         $dateFin = Carbon::parse($data['date_fin']);
@@ -141,6 +154,12 @@ class ReservationController extends Controller
             $annonce = Annonce::where('statut', 'ACTIVE')
                 ->lockForUpdate()
                 ->findOrFail($idAnnonce);
+
+            if ($annonce->estReservee()) {
+                throw ValidationException::withMessages([
+                    'date_debut' => 'Cette annonce est déjà réservée.'
+                ]);
+            }
 
             $debut = Carbon::parse($data['date_debut']);
             $fin = Carbon::parse($data['date_fin']);
@@ -261,9 +280,7 @@ class ReservationController extends Controller
         app(\App\Services\ReservationNotificationService::class)->demandeRecue($reservation);
 
         return redirect()
-            ->route('reservations.create', [
-                'idAnnonce' => $idAnnonce
-            ])
+            ->route('reservations.index')
             ->with(
                 'success',
                 'Votre demande de réservation n°' .

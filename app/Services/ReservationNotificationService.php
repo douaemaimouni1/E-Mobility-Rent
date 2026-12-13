@@ -76,6 +76,21 @@ class ReservationNotificationService
         );
     }
 
+    public function demandeExpiree(Reservation $r): void
+    {
+        $r->loadMissing('annonce');
+
+        $this->notifs->creer(
+            $r->id_client,
+            'Réservation annulée',
+            'Le partenaire n\'a pas répondu dans les ' . Reservation::DELAI_REPONSE_HEURES
+            . ' heures. Votre demande pour « ' . $r->annonce->titre . ' » a été annulée.',
+            'RESERVATION',
+            $r->id_annonce,
+            $r->id_reservation
+        );
+    }
+
     public function objetIndisponible(Reservation $r): void
     {
         DB::transaction(function () use ($r) {

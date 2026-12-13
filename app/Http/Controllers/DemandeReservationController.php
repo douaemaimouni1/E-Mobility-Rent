@@ -38,6 +38,11 @@ class DemandeReservationController extends Controller
                 return 'deja';
             }
 
+            if (Reservation::whereKey($r->id_reservation)->expiree()->exists()) {
+                $r->update(['statut' => 'ANNULEE']);
+                return 'expiree';
+            }
+
             $conflit = Reservation::where('id_annonce', $r->id_annonce)
                 ->where('id_reservation', '!=', $r->id_reservation)
                 ->whereIn('statut', ['CONFIRMEE', 'EN_COURS'])
@@ -59,6 +64,11 @@ class DemandeReservationController extends Controller
         }
 
         $r = Reservation::findOrFail($demande->id_reservation);
+
+        if ($resultat === 'expiree') {
+            $this->agent->demandeExpiree($r);
+            return back()->withErrors(['demande' => 'Délai de 24 h dépassé : la demande a été annulée.']);
+        }
 
         if ($resultat === 'indispo') {
             $this->agent->objetIndisponible($r);

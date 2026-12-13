@@ -41,7 +41,15 @@ class PartenaireController extends Controller
             )
             ->count();
 
-        $annonces = Annonce::where('statut', 'ACTIVE')
+        $u = auth()->user();
+        $voitTout = $u && ($u->role === 'ADMIN' || (int) $u->id_utilisateur === (int) $partenaire->id_utilisateur);
+
+        $annonces = Annonce::query()
+            ->when(
+                $voitTout,
+                fn($q) => $q->where('statut', 'ACTIVE'),
+                fn($q) => $q->disponible()
+            )
             ->whereHas(
                 'objet',
                 fn($q) => $q->where('id_proprietaire', $partenaire->id_utilisateur)

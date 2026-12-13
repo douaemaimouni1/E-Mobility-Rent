@@ -642,6 +642,18 @@ class AnnonceController extends Controller
             ->where('statut', 'ACTIVE')
             ->findOrFail($id);
 
+        if ($annonce->estReservee()) {
+            $u = Auth::user();
+
+            $autorise = $u && (
+                $u->role === 'ADMIN'
+                || (int) $u->id_utilisateur === (int) $annonce->objet->id_proprietaire
+                || $annonce->reservations()->bloquante()->where('id_client', $u->id_utilisateur)->exists()
+            );
+
+            abort_unless($autorise, 404);
+        }
+
         $proprio = $annonce->objet->proprietaire;
 
         $avis = DB::table('avis')
@@ -672,7 +684,7 @@ class AnnonceController extends Controller
             ->count();
 
         $similaires = Annonce::with('objet.photos')
-            ->where('statut', 'ACTIVE')
+            ->disponible()
             ->where('id_annonce', '!=', $annonce->id_annonce)
             ->whereHas('objet', function ($query) use ($annonce) {
                 $query->where('id_categorie', $annonce->objet->id_categorie);

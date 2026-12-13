@@ -36,7 +36,7 @@ class HomeController extends Controller
                 'objet.photos',
                 'objet.categorie'
             ])
-            ->where('statut', 'ACTIVE');
+            ->disponible();
 
         // Annonces premium actuellement actives
         $premium = (clone $base)

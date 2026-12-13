@@ -9,5 +9,6 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 Schedule::command('avis:relances')->hourly();
+Schedule::command('reservations:expirer')->everyMinute();
 Schedule::command('avis:publier')->hourly();
 Schedule::command('premium:expirer')->hourly();
