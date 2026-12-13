@@ -67,11 +67,14 @@
                     <select name="id_categorie" class="form-select" required>
                         <option value="">Choisir une catégorie</option>
 
+                        {{-- Seulement les catégories du même type que l'objet --}}
                         @foreach ($categories as $categorie)
-                            <option value="{{ $categorie->id_categorie }}"
-                                {{ old('id_categorie', $annonce->objet->id_categorie) == $categorie->id_categorie ? 'selected' : '' }}>
-                                {{ $categorie->nom }}
-                            </option>
+                            @if (\App\Http\Controllers\AnnonceController::typeDeCategorie($categorie->nom) === $annonce->objet->type_objet)
+                                <option value="{{ $categorie->id_categorie }}"
+                                    {{ old('id_categorie', $annonce->objet->id_categorie) == $categorie->id_categorie ? 'selected' : '' }}>
+                                    {{ $categorie->nom }}
+                                </option>
+                            @endif
                         @endforeach
                     </select>
                 </div>

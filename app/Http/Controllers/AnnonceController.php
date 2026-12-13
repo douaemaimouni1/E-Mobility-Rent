@@ -26,6 +26,43 @@ class AnnonceController extends Controller
         30 => 150,
     ];
 
+    // Catégories qui sont des équipements (toutes les autres sont des véhicules électriques)
+    public const CATEGORIES_EQUIPEMENT = [
+        'Casque',
+        'Gants',
+        'Autres équipements',
+    ];
+
+    // Renvoie 'EQUIPEMENT' ou 'VEHICULE' selon le nom de la catégorie
+    public static function typeDeCategorie(string $nom): string
+    {
+        $nom = mb_strtolower(trim($nom));
+
+        foreach (self::CATEGORIES_EQUIPEMENT as $equipement) {
+            if ($nom === mb_strtolower($equipement)) {
+                return 'EQUIPEMENT';
+            }
+        }
+
+        return str_contains($nom, 'équipement') ? 'EQUIPEMENT' : 'VEHICULE';
+    }
+
+    // Vérifie que la catégorie choisie correspond au type d'objet
+    private function verifierCategorie($validator, Request $request): void
+    {
+        $categorie = Categorie::find($request->id_categorie);
+
+        if ($categorie && in_array($request->type_objet, ['VEHICULE', 'EQUIPEMENT'], true)
+            && self::typeDeCategorie($categorie->nom) !== $request->type_objet) {
+            $validator->errors()->add(
+                'id_categorie',
+                $request->type_objet === 'VEHICULE'
+                    ? 'Cette catégorie est un équipement : choisissez une catégorie de véhicule électrique.'
+                    : 'Cette catégorie est un véhicule : choisissez une catégorie d’équipement.'
+            );
+        }
+    }
+
     public function create()
     {
         $categories = Categorie::orderBy('nom')->get();
@@ -74,6 +111,8 @@ class AnnonceController extends Controller
         ]);
 
         $validator->after(function ($validator) use ($request) {
+            $this->verifierCategorie($validator, $request);
+
             if ($request->type_objet === 'VEHICULE') {
                 if (
                     $request->filled('type_equipement') ||
@@ -293,6 +332,8 @@ class AnnonceController extends Controller
         ]);
 
         $validator->after(function ($validator) use ($request) {
+            $this->verifierCategorie($validator, $request);
+
             if ($request->type_objet === 'VEHICULE') {
                 if (
                     $request->filled('type_equipement') ||
