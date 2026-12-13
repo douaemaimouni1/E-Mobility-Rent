@@ -118,4 +118,39 @@
         <p class="em-empty">Vous n'avez encore publié aucune annonce.</p>
     @endforelse
 </div>
+
+{{-- Historique de mes annonces (maquette 7) --}}
+@if($annonces->isNotEmpty())
+    <div class="em-card mt-3">
+        <h6 class="fw-bold mb-3">Historique de mes annonces</h6>
+        <table class="table table-sm align-middle mb-0" style="font-size:13px">
+            <thead>
+                <tr>
+                    <th>Titre de l'annonce</th>
+                    <th>Date de publication</th>
+                    <th>Statut</th>
+                    <th>Dernière modification</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach($annonces->sortByDesc('date_publication') as $h)
+                    <tr>
+                        <td>{{ $h->titre }}</td>
+                        <td>{{ $h->date_publication ? \Carbon\Carbon::parse($h->date_publication)->format('d/m/Y') : '-' }}</td>
+                        <td>
+                            @if($h->statut === 'ACTIVE')
+                                <span class="em-status">Active</span>
+                            @elseif($h->statut === 'ARCHIVEE')
+                                <span class="em-status att">Archivée</span>
+                            @else
+                                <span class="em-status ko">{{ ucfirst(strtolower($h->statut)) }}</span>
+                            @endif
+                        </td>
+                        <td>{{ $h->date_modification ? \Carbon\Carbon::parse($h->date_modification)->format('d/m/Y') : '-' }}</td>
+                    </tr>
+                @endforeach
+            </tbody>
+        </table>
+    </div>
+@endif
 @endsection
