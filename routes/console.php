@@ -10,3 +10,4 @@ Artisan::command('inspire', function () {
 
 Schedule::command('avis:relances')->dailyAt('09:00');
 Schedule::command('avis:publier')->hourly();
+Schedule::command('premium:expirer')->hourly();

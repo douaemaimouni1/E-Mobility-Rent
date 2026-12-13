@@ -57,6 +57,14 @@ Route::middleware(['auth', 'role:PARTENAIRE'])
         Route::post('/annonces/{id}/desarchiver', [AnnonceController::class, 'desarchiver'])
             ->whereNumber('id')
             ->name('annonces.desarchiver');
+
+        Route::get('/annonces/{id}/premium', [AnnonceController::class, 'choisirPremium'])
+            ->whereNumber('id')
+            ->name('annonces.premium.choisir');
+
+        Route::post('/annonces/{id}/premium', [AnnonceController::class, 'activerPremium'])
+            ->whereNumber('id')
+            ->name('annonces.premium');
     });
 
 // Affichage d'une annonce
