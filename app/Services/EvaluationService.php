@@ -6,6 +6,7 @@ use App\Models\Avis;
 use App\Models\Reservation;
 use App\Models\Utilisateur;
 use Carbon\Carbon;
+use Illuminate\Support\Str;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -24,6 +25,19 @@ class EvaluationService
             return 'PARTENAIRE_VERS_CLIENT';
         }
         return null;
+    }
+
+    public function suggestionsPour(?string $categorie, string $type): array
+    {
+        $role = $type === 'CLIENT_VERS_PARTENAIRE' ? 'client' : 'partenaire';
+        $nom = Str::lower(Str::ascii($categorie ?? ''));
+        $listes = config('commentaires');
+
+        $cle = collect(array_keys($listes))
+            ->reject(fn($k) => in_array($k, ['defaut', 'commun']))
+            ->first(fn($k) => Str::contains($nom, $k)) ?? 'defaut';
+
+        return array_merge($listes[$cle][$role], $listes['commun'][$role]);
     }
 
     public function estTerminee(Reservation $r): bool

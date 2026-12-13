@@ -163,6 +163,9 @@ Route::middleware('auth')->group(function () {
     Route::get('/notifications', [NotificationController::class, 'index'])
         ->name('notifications.index');
 
+    Route::get('/notifications/nouvelles', [NotificationController::class, 'nouvelles'])
+        ->name('notifications.nouvelles');
+
     Route::post('/notifications/tout-lire', [NotificationController::class, 'toutLire'])
         ->name('notifications.toutlire');
 

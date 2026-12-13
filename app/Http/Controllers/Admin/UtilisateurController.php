@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Utilisateur;
+use App\Services\NotificationService;
 use Illuminate\Http\Request;
 
 class UtilisateurController extends Controller
@@ -30,7 +31,7 @@ class UtilisateurController extends Controller
     }
 
     // Bloquer / débloquer un compte
-    public function toggleStatut($id)
+    public function toggleStatut($id, NotificationService $notifications)
     {
         $u = Utilisateur::findOrFail($id);
 
@@ -41,7 +42,19 @@ class UtilisateurController extends Controller
         $u->compte_actif = !$u->compte_actif;
         $u->save();
 
+        $this->prevenir($u, $notifications);
+
         return back()->with('succes', $u->compte_actif ? 'Compte débloqué.' : 'Compte bloqué.');
+    }
+
+    private function prevenir(Utilisateur $u, NotificationService $notifications): void
+    {
+        $titre = $u->compte_actif ? 'Compte réactivé' : 'Compte désactivé';
+        $contenu = $u->compte_actif
+            ? 'Votre compte a été réactivé par l\'administrateur. Vous pouvez de nouveau vous connecter.'
+            : 'Votre compte a été désactivé par l\'administrateur. Vous ne pouvez plus vous connecter.';
+
+        $notifications->creer($u->id_utilisateur, $titre, $contenu, 'SYSTEME');
     }
 
     public function destroy($id)

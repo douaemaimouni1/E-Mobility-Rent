@@ -25,6 +25,23 @@ class NotificationController extends Controller
         return view('notifications.index', compact('notifications', 'nonLues', 'filtre'));
     }
 
+    public function nouvelles(Request $request)
+    {
+        $id = $request->user()->id_utilisateur;
+        $depuis = (int) $request->query('depuis', 0);
+
+        return response()->json([
+            'nonLues' => Notification::where('id_utilisateur', $id)->where('est_lue', false)->count(),
+            'dernierId' => (int) Notification::where('id_utilisateur', $id)->max('id_notification'),
+            'nouvelles' => Notification::where('id_utilisateur', $id)
+                ->where('id_notification', '>', $depuis)
+                ->where('est_lue', false)
+                ->orderByDesc('id_notification')
+                ->limit(20)
+                ->get(['id_notification', 'titre', 'contenu']),
+        ]);
+    }
+
     public function lire(Request $request, int $id)
     {
         Notification::where('id_utilisateur', $request->user()->id_utilisateur)

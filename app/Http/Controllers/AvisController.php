@@ -47,10 +47,14 @@ class AvisController extends Controller
 
     public function create(Request $request, int $id)
     {
-        $reservation = Reservation::with(['annonce.objet.proprietaire', 'client'])->findOrFail($id);
+        $reservation = Reservation::with(['annonce.objet.proprietaire', 'annonce.objet.categorie', 'client'])
+            ->findOrFail($id);
         [$type, $autre] = $this->contexte($request, $reservation);
 
-        return view('avis.create', compact('reservation', 'type', 'autre'));
+        $categorie = $reservation->annonce->objet->categorie?->nom;
+        $suggestions = $this->service->suggestionsPour($categorie, $type);
+
+        return view('avis.create', compact('reservation', 'type', 'autre', 'categorie', 'suggestions'));
     }
 
     public function store(Request $request, int $id)

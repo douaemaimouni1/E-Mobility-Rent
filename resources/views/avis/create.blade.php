@@ -8,6 +8,9 @@
         <div class="col-md-4">
             <div class="card p-3">
                 <strong>{{ $reservation->annonce->titre }}</strong>
+                @if($categorie)
+                    <div><span class="badge text-bg-warning">{{ $categorie }}</span></div>
+                @endif
                 <div class="text-muted small">Du {{ $reservation->date_debut }} au {{ $reservation->date_fin }}</div>
                 <div>Montant : {{ $reservation->montant_total }} MAD</div>
                 <hr>
@@ -52,8 +55,17 @@
                     @endfor
                 </select>
 
-                <label class="form-label">Commentaire</label>
-                <textarea name="commentaire" rows="4" maxlength="1000"
+                <label class="form-label" for="commentaire">Commentaire</label>
+                <div class="small text-muted mb-2">
+                    Cliquez sur une proposition pour l'ajouter, puis complétez si vous voulez.
+                </div>
+                <div class="d-flex flex-wrap gap-2 mb-2">
+                    @foreach($suggestions as $s)
+                        <button type="button" class="btn btn-outline-secondary btn-sm suggestion"
+                            data-texte="{{ $s }}" aria-pressed="false">{{ $s }}</button>
+                    @endforeach
+                </div>
+                <textarea id="commentaire" name="commentaire" rows="4" maxlength="1000"
                     class="form-control mb-3">{{ old('commentaire') }}</textarea>
 
                 <button class="btn btn-warning">Publier mon avis</button>
@@ -61,3 +73,33 @@
         </div>
     </div>
 @endsection
+
+@push('scripts')
+<script>
+    (() => {
+        const zone = document.getElementById('commentaire');
+        const boutons = document.querySelectorAll('.suggestion');
+
+        const actualiser = () => boutons.forEach(b => {
+            const choisi = zone.value.includes(b.dataset.texte + '.');
+            b.classList.toggle('active', choisi);
+            b.setAttribute('aria-pressed', choisi);
+        });
+
+        boutons.forEach(b => b.addEventListener('click', () => {
+            const phrase = b.dataset.texte + '.';
+
+            if (zone.value.includes(phrase)) {
+                zone.value = zone.value.replace(phrase, '').replace(/ {2,}/g, ' ').trim();
+            } else {
+                const texte = (zone.value.trim() + ' ' + phrase).trim();
+                if (texte.length <= zone.maxLength) zone.value = texte;
+            }
+            actualiser();
+        }));
+
+        zone.addEventListener('input', actualiser);
+        actualiser();
+    })();
+</script>
+@endpush

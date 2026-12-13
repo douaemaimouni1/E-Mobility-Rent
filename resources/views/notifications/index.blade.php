@@ -36,6 +36,8 @@
             class="btn btn-sm btn-outline-secondary">Annonces</a>
         <a href="{{ route('notifications.index', ['filtre' => 'EVALUATION']) }}"
             class="btn btn-sm btn-outline-secondary">Avis</a>
+        <a href="{{ route('notifications.index', ['filtre' => 'SYSTEME']) }}"
+            class="btn btn-sm btn-outline-secondary">Système</a>
     </div>
 
     @forelse($notifications as $n)

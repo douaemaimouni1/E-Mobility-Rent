@@ -20,6 +20,15 @@
                         {{ $d->montant_total }} MAD · {{ $d->mode_recuperation }}
                     </div>
                     <span class="badge bg-secondary">{{ $d->statut }}</span>
+                    <div class="mt-2">
+                        @if($d->annonce->statut === 'ACTIVE')
+                            <a href="{{ route('annonces.show', $d->id_annonce) }}" class="btn btn-outline-dark btn-sm">
+                                Voir l'annonce
+                            </a>
+                        @else
+                            <span class="small text-muted">Annonce non disponible</span>
+                        @endif
+                    </div>
                 </div>
                 @if($d->statut === 'EN_ATTENTE')
                     <div class="d-flex gap-2">

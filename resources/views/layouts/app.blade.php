@@ -92,9 +92,7 @@
                     <a href="{{ route('notifications.index') }}"
                         class="{{ request()->routeIs('notifications.*') ? 'active' : '' }}">
                         Notifications
-                        @if($nbNotifs)
-                            <span class="badge bg-warning text-dark">{{ $nbNotifs }}</span>
-                        @endif
+                        <span id="badge-notifs" class="badge bg-warning text-dark {{ $nbNotifs ? '' : 'd-none' }}">{{ $nbNotifs }}</span>
                     </a>
 
                     <a href="{{ route('profil.show') }}"
@@ -186,6 +184,10 @@
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     @stack('scripts')
+
+    @auth
+        @include('partials.notifications-direct')
+    @endauth
 
 </body>
 </html>
