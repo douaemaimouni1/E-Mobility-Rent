@@ -322,6 +322,29 @@
             </div>
         </div>
 
+        {{-- OPTION PREMIUM (facultative) --}}
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-dark text-white">
+                <h5 class="mb-0">5. Option Premium (facultatif)</h5>
+            </div>
+
+            <div class="card-body">
+                <label class="form-label" for="duree_premium">Mettre l'annonce en avant sur la page d'accueil</label>
+                <select name="duree_premium" id="duree_premium" class="form-select">
+                    <option value="">Pas de premium</option>
+                    @foreach(\App\Http\Controllers\AnnonceController::TARIFS_PREMIUM as $jours => $prix)
+                        <option value="{{ $jours }}" {{ (string) old('duree_premium') === (string) $jours ? 'selected' : '' }}>
+                            {{ $jours === 30 ? '1 mois' : $jours . ' jours' }} — {{ $prix }} MAD
+                        </option>
+                    @endforeach
+                </select>
+
+                <small class="text-muted">
+                    Le premium commence dès la publication. Vous pourrez aussi l'activer plus tard depuis « Mes annonces ».
+                </small>
+            </div>
+        </div>
+
         {{-- BOUTONS --}}
         <div class="d-flex justify-content-end gap-2 mb-4">
             <a href="{{ route('home') }}" class="btn btn-outline-secondary">

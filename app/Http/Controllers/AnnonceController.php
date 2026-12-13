@@ -68,6 +68,9 @@ class AnnonceController extends Controller
 
             'photos' => ['nullable', 'array', 'max:8'],
             'photos.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+
+            // Option premium facultative dès la création (7, 15 ou 30 jours)
+            'duree_premium' => ['nullable', Rule::in(array_keys(self::TARIFS_PREMIUM))],
         ]);
 
         $validator->after(function ($validator) use ($request) {
@@ -150,6 +153,20 @@ class AnnonceController extends Controller
                     'statut' => 'ACTIVE',
                 ], 'id_annonce');
 
+                // Option premium choisie dès la création : active tout de suite (RG5)
+                if (!empty($validated['duree_premium'])) {
+                    $duree = (int) $validated['duree_premium'];
+
+                    Premium::create([
+                        'id_annonce'  => $idAnnonce,
+                        'duree_jours' => $duree,
+                        'montant'     => self::TARIFS_PREMIUM[$duree],
+                        'date_debut'  => now(),
+                        'date_fin'    => now()->addDays($duree),
+                        'statut'      => 'ACTIVE',
+                    ]);
+                }
+
                 // Enregistrer les photos
                 if ($request->hasFile('photos')) {
                     foreach ($request->file('photos') as $index => $photo) {
@@ -191,7 +208,9 @@ class AnnonceController extends Controller
 
         return redirect()
             ->route('annonces.show', ['id' => $idAnnonce])
-            ->with('success', 'Votre annonce a été publiée avec succès.');
+            ->with('success', !empty($validated['duree_premium'])
+                ? 'Votre annonce a été publiée avec succès. Elle est premium pour ' . $validated['duree_premium'] . ' jours.'
+                : 'Votre annonce a été publiée avec succès.');
     }
 
     public function edit($id)
@@ -395,6 +414,7 @@ class AnnonceController extends Controller
                         'prix_livraison' => $livraisonPossible
                             ? ($validated['prix_livraison'] ?? 0)
                             : 0,
+                        'date_modification' => now(),
                     ]);
 
                 if (!empty($idsPhotosASupprimer)) {
