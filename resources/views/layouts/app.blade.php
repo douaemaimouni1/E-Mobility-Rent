@@ -32,10 +32,12 @@
                     Accueil
                 </a>
 
-                <a href="{{ route('recherche.index') }}"
-                    class="{{ request()->routeIs('recherche.*', 'annonces.show', 'reservations.create') ? 'active' : '' }}">
-                    Recherche
-                </a>
+                @if(Auth::user()?->role !== 'ADMIN')
+                    <a href="{{ route('recherche.index') }}"
+                        class="{{ request()->routeIs('recherche.*', 'annonces.show', 'reservations.create') ? 'active' : '' }}">
+                        Recherche
+                    </a>
+                @endif
 
                 @auth
 
@@ -45,7 +47,9 @@
                             ->count();
                     @endphp
 
-                    <a href="#">Mes Locations</a>
+                    @if(Auth::user()?->role !== 'ADMIN')
+                        <a href="#">Mes Locations</a>
+                    @endif
 
                     @if(Auth::user()->role === 'ADMIN')
 
@@ -63,8 +67,6 @@
                             class="{{ request()->routeIs('admin.utilisateurs.*') ? 'active' : '' }}">
                             Utilisateurs
                         </a>
-
-                        <a href="#">Espace Agent</a>
 
                     @elseif(Auth::user()->role === 'PARTENAIRE')
 
@@ -87,23 +89,27 @@
 
                     @endif
 
-                    <a href="{{ route('avis.index') }}"
-                        class="{{ request()->routeIs('avis.*') ? 'active' : '' }}">
-                        Évaluations
-                    </a>
+                    @if(Auth::user()->role !== 'ADMIN')
+                        <a href="{{ route('avis.index') }}"
+                            class="{{ request()->routeIs('avis.*') ? 'active' : '' }}">
+                            Évaluations
+                        </a>
 
-                    <a href="{{ route('notifications.index') }}"
-                        class="{{ request()->routeIs('notifications.*') ? 'active' : '' }}">
-                        Notifications
-                        <span id="badge-notifs" class="badge bg-warning text-dark {{ $nbNotifs ? '' : 'd-none' }}">{{ $nbNotifs }}</span>
-                    </a>
+                        <a href="{{ route('notifications.index') }}"
+                            class="{{ request()->routeIs('notifications.*') ? 'active' : '' }}">
+                            Notifications
+                            <span id="badge-notifs" class="badge bg-warning text-dark {{ $nbNotifs ? '' : 'd-none' }}">{{ $nbNotifs }}</span>
+                        </a>
+                    @endif
 
                     <a href="{{ route('profil.show') }}"
                         class="{{ request()->routeIs('profil.*') ? 'active' : '' }}">
                         Mon profil
                     </a>
 
-                    <a href="#">Paramètres</a>
+                    @if(Auth::user()?->role !== 'ADMIN')
+                        <a href="#">Paramètres</a>
+                    @endif
 
                 @else
 
