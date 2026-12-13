@@ -70,10 +70,11 @@
 
                 <div class="mb-3">
                     <label class="form-label">Catégorie *</label>
-                    <select name="id_categorie" class="form-select" required>
-                        <option value="">Choisir une catégorie</option>
+                    <select name="id_categorie" id="id_categorie" class="form-select" required>
+                        <option value="">Choisir d'abord un type d'objet</option>
                         @foreach ($categories as $categorie)
                             <option value="{{ $categorie->id_categorie }}"
+                                data-type="{{ \App\Http\Controllers\AnnonceController::typeDeCategorie($categorie->nom) }}"
                                 {{ old('id_categorie') == $categorie->id_categorie ? 'selected' : '' }}>
                                 {{ $categorie->nom }}
                             </option>
@@ -367,18 +368,60 @@
 document.addEventListener('DOMContentLoaded', function () {
 
     const typeObjet = document.getElementById('type_objet');
+    const selectCategorie = document.getElementById('id_categorie');
     const vehiculeFields = document.getElementById('vehicule_fields');
     const equipementFields = document.getElementById('equipement_fields');
 
-    function afficherCaracteristiques() {
-        vehiculeFields.style.display =
-            typeObjet.value === 'VEHICULE' ? 'block' : 'none';
+    // On garde une copie de toutes les catégories (sauf la 1re option vide)
+    const toutesCategories = Array.from(selectCategorie.options).slice(1);
 
-        equipementFields.style.display =
-            typeObjet.value === 'EQUIPEMENT' ? 'block' : 'none';
+    // Affiche seulement les catégories du type choisi
+    function filtrerCategories() {
+        const type = typeObjet.value;
+        const ancienChoix = selectCategorie.value;
+
+        selectCategorie.options[0].textContent = type
+            ? 'Choisir une catégorie'
+            : "Choisir d'abord un type d'objet";
+
+        // On enlève toutes les catégories puis on remet les bonnes
+        toutesCategories.forEach(function (option) { option.remove(); });
+
+        toutesCategories.forEach(function (option) {
+            if (option.dataset.type === type) {
+                selectCategorie.appendChild(option);
+            }
+        });
+
+        // Si l'ancienne catégorie n'existe plus dans la liste, on vide le choix
+        selectCategorie.value = ancienChoix;
+        if (selectCategorie.value !== ancienChoix) {
+            selectCategorie.value = '';
+        }
+
+        selectCategorie.disabled = !type;
     }
 
-    typeObjet.addEventListener('change', afficherCaracteristiques);
+    // Affiche une section et active ses champs, ou la cache et désactive ses champs
+    // (un champ désactivé n'est pas envoyé au serveur)
+    function afficherSection(section, visible) {
+        section.style.display = visible ? 'block' : 'none';
+        section.querySelectorAll('input, textarea, select').forEach(function (champ) {
+            champ.disabled = !visible;
+        });
+    }
+
+    function afficherCaracteristiques() {
+        afficherSection(vehiculeFields, typeObjet.value === 'VEHICULE');
+        afficherSection(equipementFields, typeObjet.value === 'EQUIPEMENT');
+    }
+
+    typeObjet.addEventListener('change', function () {
+        filtrerCategories();
+        afficherCaracteristiques();
+    });
+
+    filtrerCategories();
     afficherCaracteristiques();
 
     const livraison = document.getElementById('livraison_possible');
