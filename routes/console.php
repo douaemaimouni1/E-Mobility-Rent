@@ -8,6 +8,6 @@ Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
 
-Schedule::command('avis:relances')->dailyAt('09:00');
+Schedule::command('avis:relances')->hourly();
 Schedule::command('avis:publier')->hourly();
 Schedule::command('premium:expirer')->hourly();

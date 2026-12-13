@@ -80,7 +80,10 @@
 
                     @else
 
-                        <a href="#">Réservations</a>
+                        <a href="{{ route('reservations.index') }}"
+                            class="{{ request()->routeIs('reservations.index') ? 'active' : '' }}">
+                            Réservations
+                        </a>
 
                     @endif
 

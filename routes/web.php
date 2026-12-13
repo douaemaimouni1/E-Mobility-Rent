@@ -91,6 +91,15 @@ Route::post('/annonces/{idAnnonce}/reserver', [ReservationController::class, 'st
     ->middleware(['auth', 'role:CLIENT'])
     ->name('reservations.store');
 
+Route::get('/reservations', [ReservationController::class, 'index'])
+    ->middleware(['auth', 'role:CLIENT'])
+    ->name('reservations.index');
+
+Route::post('/reservations/{id}/annuler', [ReservationController::class, 'annuler'])
+    ->whereNumber('id')
+    ->middleware('auth')
+    ->name('reservations.annuler');
+
 // Profil utilisateur
 Route::middleware('auth')->group(function () {
     Route::get('/profil', [ProfilController::class, 'show'])->name('profil.show');

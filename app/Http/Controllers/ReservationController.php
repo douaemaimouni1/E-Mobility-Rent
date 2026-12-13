@@ -271,4 +271,34 @@ class ReservationController extends Controller
                 ' a été enregistrée avec succès.'
             );
     }
+
+    public function index(Request $request)
+    {
+        $reservations = Reservation::with('annonce')
+            ->where('id_client', $request->user()->id_utilisateur)
+            ->orderByDesc('date_reservation')
+            ->get();
+
+        return view('reservations.index', compact('reservations'));
+    }
+
+    public function annuler(Request $request, int $id)
+    {
+        $reservation = Reservation::with('annonce.objet')->findOrFail($id);
+        $idUtilisateur = (int) $request->user()->id_utilisateur;
+
+        abort_unless((int) $reservation->id_client === $idUtilisateur, 403);
+
+        $modifie = Reservation::where('id_reservation', $id)
+            ->where('statut', 'EN_ATTENTE')
+            ->update(['statut' => 'ANNULEE']);
+
+        if (!$modifie) {
+            return back()->withErrors(['demande' => 'Cette réservation ne peut plus être annulée.']);
+        }
+
+        app(\App\Services\ReservationNotificationService::class)->reservationAnnulee($reservation->fresh());
+
+        return back()->with('success', 'Réservation annulée.');
+    }
 }

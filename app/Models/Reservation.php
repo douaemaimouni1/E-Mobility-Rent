@@ -16,6 +16,11 @@ class Reservation extends Model
         'mode_recuperation', 'adresse_livraison', 'statut',
     ];
 
+    public function peutEtreAnnulee(): bool
+    {
+        return $this->statut === 'EN_ATTENTE';
+    }
+
     // Une réservation appartient à un client
     public function client()
     {
