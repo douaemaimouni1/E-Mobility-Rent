@@ -142,46 +142,42 @@
 
 
     {{-- ==========================================
-         2. NOS CATEGORIES
+         2. IMAGES REELLES DES CATEGORIES
     ========================================== --}}
 
     @php
 
         $categoryImages = [
 
-            'trottinette' => [
-                'vehicules/trottinette-xiaomi.jpg'
-            ],
+            'trottinette-electrique' =>
+                'trottinette-electrique.jpg',
 
-            'pliant' => [
-                'vehicules/velo-pliant.jpg'
-            ],
+            'velo-electrique' =>
+                'velo-electrique.jpg',
 
-            'vélo' => [
-                'vehicules/velo-decathlon.jpg',
-                'vehicules/velo-urbain.jpg'
-            ],
+            'scooter-electrique' =>
+                'scooter-electrique.jpg',
 
-            'velo' => [
-                'vehicules/velo-decathlon.jpg'
-            ],
+            'casque' =>
+                'casque.jpg',
 
-            'scooter' => [
-                'vehicules/scooter-niu.jpg'
-            ],
+            'gants' =>
+                'gants.jpg',
 
-            'skate' => [
-                'vehicules/skate-electrique.jpg',
-                'vehicules/skate-electrique (2).jpg'
-            ],
+            'autres-equipements' =>
+                'autres-equipements.jpg',
 
-            'casque' => [
-                'equipements/casque.jpg'
-            ],
+            'skateboard-electrique' =>
+                'skateboard-electrique.jpg',
 
         ];
 
     @endphp
+
+
+    {{-- ==========================================
+         3. NOS CATEGORIES
+    ========================================== --}}
 
     <section class="ui-home-section">
 
@@ -191,7 +187,9 @@
 
                 <h2>Nos catégories</h2>
 
-                <p>Choisissez votre moyen de transport.</p>
+                <p>
+                    Choisissez votre moyen de transport.
+                </p>
 
             </div>
 
@@ -210,33 +208,16 @@
 
                 @php
 
-                    $image = null;
+                    $slug = \Illuminate\Support\Str::slug(
+                        $cat->nom
+                    );
 
-                    $nomCategorie = mb_strtolower($cat->nom);
+                    $imageName = $categoryImages[$slug]
+                        ?? null;
 
-                    foreach ($categoryImages as $keyword => $paths) {
-
-                        if (str_contains($nomCategorie, $keyword)) {
-
-                            foreach ($paths as $path) {
-
-                                $candidate = 'images/demo/' . $path;
-
-                                if (is_file(public_path($candidate))) {
-
-                                    $image = $candidate;
-
-                                    break;
-
-                                }
-
-                            }
-
-                            break;
-
-                        }
-
-                    }
+                    $imagePath = $imageName
+                        ? 'images/categories/' . $imageName
+                        : null;
 
                 @endphp
 
@@ -245,42 +226,45 @@
                 ]) }}"
                    class="ui-category">
 
-                    @if($image)
+                    {{-- PHOTO DE LA CATEGORIE --}}
 
-                        <img src="{{ asset($image) }}"
-                             alt="{{ $cat->nom }}"
-                             loading="lazy">
+                    <div class="ui-category-photo">
 
-                    @else
+                        @if($imagePath && is_file(public_path($imagePath)))
 
-                        <span class="ui-category-placeholder">
+                            <img src="{{ asset($imagePath) }}"
+                                 alt="{{ $cat->nom }}"
+                                 loading="lazy">
 
-                            <svg width="40"
-                                 height="40"
-                                 viewBox="0 0 24 24"
-                                 fill="none"
-                                 stroke="currentColor"
-                                 stroke-width="1.5"
-                                 aria-hidden="true">
+                        @else
 
-                                <rect x="3" y="3" width="7" height="7" rx="1"/>
-                                <rect x="14" y="3" width="7" height="7" rx="1"/>
-                                <rect x="3" y="14" width="7" height="7" rx="1"/>
-                                <rect x="14" y="14" width="7" height="7" rx="1"/>
+                            <span class="ui-image-unavailable">
 
-                            </svg>
+                                Photo indisponible
 
-                        </span>
+                            </span>
 
-                    @endif
+                        @endif
 
-                    <span>{{ $cat->nom }}</span>
+                    </div>
+
+                    {{-- NOM DE LA CATEGORIE --}}
+
+                    <span class="ui-category-name">
+
+                        {{ $cat->nom }}
+
+                    </span>
 
                 </a>
 
             @empty
 
-                <p>Aucune catégorie disponible.</p>
+                <p class="ui-muted">
+
+                    Aucune catégorie disponible.
+
+                </p>
 
             @endforelse
 
@@ -290,15 +274,19 @@
 
 
     {{-- ==========================================
-         3. PRESENTATION PREMIUM
+         4. PRESENTATION PREMIUM
     ========================================== --}}
 
     <section class="ui-premium-promo">
 
+        {{-- PRESENTATION A GAUCHE --}}
+
         <div class="ui-premium-intro">
 
             <span class="ui-eyebrow">
-                BOOSTEZ VOTRE ACTIVITE
+
+                BOOSTEZ VOTRE ACTIVITÉ
+
             </span>
 
             <h2>Passez au Premium</h2>
@@ -336,70 +324,88 @@
 
         </div>
 
+
+        {{-- AVANTAGES PREMIUM AVEC PHOTOS --}}
+
         <div class="ui-premium-features">
 
+            {{-- CARTE 1 : ANNONCE PREMIUM --}}
+
             <article class="ui-premium-feature">
 
-                <svg width="36"
-                     height="36"
-                     viewBox="0 0 24 24"
-                     fill="none"
-                     stroke="currentColor"
-                     stroke-width="1.8"
-                     stroke-linejoin="round"
-                     aria-hidden="true">
+                <div class="ui-premium-photo">
 
-                    <path d="m2 8 5 4 5-8 5 8 5-4-3 12H5Z"/>
+                    <img src="{{ asset('images/premium/annonce-premium.jpg') }}"
+                         alt="Présentation d'une annonce Premium"
+                         loading="lazy">
 
-                </svg>
+                </div>
 
-                <h3>Annonce Premium</h3>
+                <div class="ui-premium-description">
 
-                <p>Mise en avant de votre annonce</p>
+                    <h3>Annonce Premium</h3>
+
+                    <p>
+
+                        Mise en avant de votre annonce
+
+                    </p>
+
+                </div>
 
             </article>
 
+
+            {{-- CARTE 2 : PLUS DE VISIBILITE --}}
+
             <article class="ui-premium-feature">
 
-                <svg width="36"
-                     height="36"
-                     viewBox="0 0 24 24"
-                     fill="none"
-                     stroke="currentColor"
-                     stroke-width="1.8"
-                     stroke-linecap="round"
-                     stroke-linejoin="round"
-                     aria-hidden="true">
+                <div class="ui-premium-photo">
 
-                    <path d="M3 3v18h18"/>
-                    <path d="m7 14 5-5 4 3 5-7"/>
+                    <img src="{{ asset('images/premium/visibilite.jpg') }}"
+                         alt="Visibilité des annonces"
+                         loading="lazy">
 
-                </svg>
+                </div>
 
-                <h3>Plus de visibilité</h3>
+                <div class="ui-premium-description">
 
-                <p>Une meilleure exposition</p>
+                    <h3>Plus de visibilité</h3>
+
+                    <p>
+
+                        Une meilleure exposition
+
+                    </p>
+
+                </div>
 
             </article>
 
+
+            {{-- CARTE 3 : PLUS D'OPPORTUNITES --}}
+
             <article class="ui-premium-feature">
 
-                <svg width="36"
-                     height="36"
-                     viewBox="0 0 24 24"
-                     fill="none"
-                     stroke="currentColor"
-                     stroke-width="1.8"
-                     stroke-linejoin="round"
-                     aria-hidden="true">
+                <div class="ui-premium-photo">
 
-                    <path d="m13 2-9 12h7l-1 8 10-12h-8Z"/>
+                    <img src="{{ asset('images/premium/opportunites.jpg') }}"
+                         alt="Opportunités de location"
+                         loading="lazy">
 
-                </svg>
+                </div>
 
-                <h3>Plus d'opportunités</h3>
+                <div class="ui-premium-description">
 
-                <p>Attirez davantage de locataires</p>
+                    <h3>Plus d'opportunités</h3>
+
+                    <p>
+
+                        Attirez davantage de locataires
+
+                    </p>
+
+                </div>
 
             </article>
 
@@ -409,7 +415,7 @@
 
 
     {{-- ==========================================
-         4. ANNONCES PREMIUM
+         5. ANNONCES PREMIUM
     ========================================== --}}
 
     <section class="ui-home-section">
@@ -419,12 +425,18 @@
             <div>
 
                 <span class="ui-eyebrow">
-                    NOTRE SELECTION
+
+                    NOTRE SÉLECTION
+
                 </span>
 
                 <h2>Annonces Premium</h2>
 
-                <p>Découvrez les annonces mises en avant.</p>
+                <p>
+
+                    Découvrez les annonces mises en avant.
+
+                </p>
 
             </div>
 
@@ -466,7 +478,7 @@
 
 
     {{-- ==========================================
-         5. DERNIERES ANNONCES
+         6. DERNIERES ANNONCES
     ========================================== --}}
 
     <section class="ui-home-section">
@@ -534,7 +546,7 @@
 
 
     {{-- ==========================================
-         6. COMMENT CA MARCHE
+         7. COMMENT CA MARCHE
     ========================================== --}}
 
     <section class="ui-home-section">
@@ -545,7 +557,11 @@
 
                 <h2>Comment ça marche ?</h2>
 
-                <p>Louez un véhicule en trois étapes.</p>
+                <p>
+
+                    Louez un véhicule en trois étapes.
+
+                </p>
 
             </div>
 
@@ -553,9 +569,13 @@
 
         <div class="ui-grid-3">
 
+            {{-- ETAPE 1 --}}
+
             <article class="ui-step-card">
 
-                <span class="ui-step-number">01</span>
+                <span class="ui-step-number">
+                    01
+                </span>
 
                 <h3>Rechercher</h3>
 
@@ -568,9 +588,14 @@
 
             </article>
 
+
+            {{-- ETAPE 2 --}}
+
             <article class="ui-step-card">
 
-                <span class="ui-step-number">02</span>
+                <span class="ui-step-number">
+                    02
+                </span>
 
                 <h3>Réserver</h3>
 
@@ -583,9 +608,14 @@
 
             </article>
 
+
+            {{-- ETAPE 3 --}}
+
             <article class="ui-step-card">
 
-                <span class="ui-step-number">03</span>
+                <span class="ui-step-number">
+                    03
+                </span>
 
                 <h3>Profiter et évaluer</h3>
 
@@ -604,7 +634,7 @@
 
 
     {{-- ==========================================
-         7. DEVENIR PARTENAIRE
+         8. BANNIERE DEVENIR PARTENAIRE
     ========================================== --}}
 
     @guest
@@ -614,7 +644,9 @@
             <div>
 
                 <span class="ui-eyebrow">
-                    REJOIGNEZ NOTRE COMMUNAUTE
+
+                    REJOIGNEZ NOTRE COMMUNAUTÉ
+
                 </span>
 
                 <h2>
@@ -650,6 +682,8 @@
 
     @else
 
+        {{-- BANNIERE POUR UN PARTENAIRE CONNECTE --}}
+
         @if(auth()->user()->role === 'PARTENAIRE')
 
             <section class="ui-partner-banner">
@@ -657,7 +691,9 @@
                 <div>
 
                     <span class="ui-eyebrow">
+
                         ESPACE PARTENAIRE
+
                     </span>
 
                     <h2>
@@ -714,13 +750,22 @@
 
 document.addEventListener('DOMContentLoaded', function () {
 
-    const debut = document.getElementById('home-date-debut');
+    const debut = document.getElementById(
+        'home-date-debut'
+    );
 
-    const fin = document.getElementById('home-date-fin');
+    const fin = document.getElementById(
+        'home-date-fin'
+    );
 
-    if (!debut || !fin) return;
+    if (!debut || !fin) {
+
+        return;
+
+    }
 
     const minimum = debut.min;
+
 
     function actualiserDates() {
 
@@ -742,9 +787,16 @@ document.addEventListener('DOMContentLoaded', function () {
 
     }
 
-    debut.addEventListener('change', actualiserDates);
 
-    fin.addEventListener('change', actualiserDates);
+    debut.addEventListener(
+        'change',
+        actualiserDates
+    );
+
+    fin.addEventListener(
+        'change',
+        actualiserDates
+    );
 
     actualiserDates();
 
