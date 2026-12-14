@@ -2,6 +2,11 @@
 
 @section('title', 'Résultats de recherche - E-Mobility Rent')
 
+@php
+    $vueInitiale = in_array(request('vue'), ['liste', 'carte', 'mixte'], true)
+        ? request('vue') : 'mixte';
+@endphp
+
 @push('styles')
 
 <link rel="stylesheet"
@@ -14,10 +19,10 @@
     ======================================== */
 
     .emr-content {
-        --emr-yellow: #FFB92A;
-        --emr-dark: #222222;
-        --emr-bg: #F1EEE9;
-        --emr-border: #E4E0D8;
+        --emr-yellow: #F58220;
+        --emr-dark: #171717;
+        --emr-bg: #F7F5F2;
+        --emr-border: #E7E3DE;
 
         max-width: 1400px;
         margin: auto;
@@ -83,7 +88,7 @@
     }
 
     .emr-view-switch button:not(.selected):hover {
-        background: #FFF0CC;
+        background: #FFF0DF;
     }
 
     .emr-view-switch button:focus-visible {
@@ -133,7 +138,7 @@
 
     .emr-filter-control {
         width: 100%;
-        background: #F5F2EC;
+        background: #FFFFFF;
         border: 1px solid var(--emr-border);
         border-radius: 6px;
         padding: 10px;
@@ -157,7 +162,7 @@
     }
 
     .emr-apply-button:hover {
-        background: #E9AA20;
+        background: #D96B10;
     }
 
     .emr-reset-button {
@@ -173,7 +178,7 @@
     }
 
     .emr-reset-button:hover {
-        background: #F5F2EC;
+        background: #FFFFFF;
         color: var(--emr-dark);
     }
 
@@ -341,7 +346,7 @@
     }
 
     .emr-rating strong {
-        color: #D99500;
+        color: #B95C05;
         font-weight: bold;
     }
 
@@ -527,6 +532,55 @@
         }
     }
 
+
+    /* Mode Liste + Carte : utilise la largeur réelle des résultats. */
+    #emr-split-layout { min-width: 0; }
+    #emr-split-layout.is-mixte {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 16px;
+        align-items: start;
+    }
+    .emr-list-panel { min-width: 0; }
+    #emr-split-layout.is-mixte .emr-list-panel { container-type: inline-size; }
+    #emr-split-layout.is-mixte .emr-result-card {
+        grid-template-columns: 100px minmax(0, 1fr);
+        gap: 10px;
+        padding: 12px;
+    }
+    #emr-split-layout.is-mixte .emr-result-image { width: 100px; height: 112px; }
+    #emr-split-layout.is-mixte .emr-result-price {
+        grid-column: 2; flex-direction: row; align-items: center; flex-wrap: wrap; gap: 9px;
+    }
+    #emr-split-layout.is-mixte .emr-result-info h3 { font-size: 16px; margin-bottom: 6px; }
+    #emr-split-layout.is-mixte .emr-result-price strong { font-size: 15px; white-space: normal; }
+    #emr-split-layout.is-mixte .emr-map-panel { position: sticky; top: 90px; }
+    #emr-map { isolation: isolate; }
+    .emr-map-pin { background: transparent; border: 0; }
+    .emr-map-pin span {
+        display: grid; place-items: center; width: 30px; height: 30px;
+        background: #F58220; border: 2px solid white; border-radius: 50% 50% 50% 0;
+        transform: rotate(-45deg); box-shadow: 0 2px 6px #0003;
+    }
+    .emr-map-pin b { color: #171717; transform: rotate(45deg); font-size: 11px; }
+    .emr-filters, .emr-result-card, .emr-map-panel { border-radius: 15px; box-shadow: 0 4px 14px #00000008; }
+    .emr-view-switch { border-color: #E7E3DE; border-radius: 10px; flex-wrap: wrap; }
+    .emr-view-switch button.selected { background: #171717; color: white; }
+    @container (max-width: 680px) {
+        #emr-split-layout.is-mixte { grid-template-columns: minmax(0, 1fr); }
+        #emr-split-layout.is-mixte .emr-map-panel { position: static; order: -1; }
+    }
+    @container (max-width: 260px) {
+        #emr-split-layout.is-mixte .emr-result-card { grid-template-columns: minmax(0, 1fr); }
+        #emr-split-layout.is-mixte .emr-result-image { width: 100%; height: 150px; }
+        #emr-split-layout.is-mixte .emr-result-price { grid-column: 1; }
+    }
+    @media (max-width: 576px) {
+        #emr-split-layout.is-mixte .emr-result-card { grid-template-columns: minmax(0, 1fr); }
+        #emr-split-layout.is-mixte .emr-result-image { width: 100%; height: 180px; }
+        #emr-split-layout.is-mixte .emr-result-price { grid-column: 1; }
+    }
+
 </style>
 
 @endpush
@@ -574,8 +628,8 @@
             <button
                 type="button"
                 id="emr-btn-liste"
-                class="selected"
-                aria-pressed="true">
+                class="{{ $vueInitiale === 'liste' ? 'selected' : '' }}"
+                aria-pressed="{{ $vueInitiale === 'liste' ? 'true' : 'false' }}">
 
                 Liste
 
@@ -584,10 +638,17 @@
             <button
                 type="button"
                 id="emr-btn-carte"
-                aria-pressed="false">
+                class="{{ $vueInitiale === 'carte' ? 'selected' : '' }}"
+                aria-pressed="{{ $vueInitiale === 'carte' ? 'true' : 'false' }}">
 
                 Carte
 
+            </button>
+
+            <button type="button" id="emr-btn-mixte"
+                    class="{{ $vueInitiale === 'mixte' ? 'selected' : '' }}"
+                    aria-pressed="{{ $vueInitiale === 'mixte' ? 'true' : 'false' }}">
+                Liste + Carte
             </button>
 
         </div>
@@ -612,7 +673,7 @@
                     type="hidden"
                     id="emr-vue-input"
                     name="vue"
-                    value="{{ request('vue') === 'carte' ? 'carte' : 'liste' }}">
+                    value="{{ $vueInitiale }}">
 
 
                 {{-- VILLE --}}
@@ -938,8 +999,9 @@
                  VUE LISTE
             ======================================== --}}
 
+            <div id="emr-split-layout" class="{{ $vueInitiale === 'mixte' ? 'is-mixte' : '' }}">
             <div id="emr-liste-panel"
-                 class="emr-list-panel">
+                 class="emr-list-panel" @if($vueInitiale === 'carte') hidden @endif>
 
                 @forelse($annonces as $annonce)
 
@@ -1163,7 +1225,7 @@
 
             <div id="emr-carte-panel"
                  class="emr-map-panel"
-                 hidden>
+                 @if($vueInitiale === 'liste') hidden @endif>
 
                 <p class="emr-map-note">
 
@@ -1189,6 +1251,7 @@
                 </div>
 
             </div>
+            </div> {{-- /emr-split-layout --}}
 
         </div>
 
@@ -1210,6 +1273,8 @@ document.addEventListener('DOMContentLoaded', function () {
     const boutonListe = document.getElementById('emr-btn-liste');
 
     const boutonCarte = document.getElementById('emr-btn-carte');
+    const boutonMixte = document.getElementById('emr-btn-mixte');
+    const splitLayout = document.getElementById('emr-split-layout');
 
     const panneauListe = document.getElementById('emr-liste-panel');
 
@@ -1458,7 +1523,15 @@ document.addEventListener('DOMContentLoaded', function () {
 
             ];
 
-            L.marker(position)
+            L.marker(position, {
+                icon: L.divIcon({
+                    className: 'emr-map-pin',
+                    html: '<span><b>' + annoncesVille.length + '</b></span>',
+                    iconSize: [30, 34],
+                    iconAnchor: [15, 30],
+                    popupAnchor: [0, -30]
+                })
+            })
 
                 .addTo(carte)
 
@@ -1513,70 +1586,30 @@ document.addEventListener('DOMContentLoaded', function () {
     ======================================== */
 
     function changerVue(vue) {
-
-        const afficherCarte = vue === 'carte';
-
-        panneauListe.hidden = afficherCarte;
-
+        if (!['liste', 'carte', 'mixte'].includes(vue)) vue = 'mixte';
+        const afficherCarte = vue !== 'liste';
+        panneauListe.hidden = vue === 'carte';
         panneauCarte.hidden = !afficherCarte;
-
-
-        boutonCarte.classList.toggle(
-            'selected',
-            afficherCarte
-        );
-
-        boutonListe.classList.toggle(
-            'selected',
-            !afficherCarte
-        );
-
-
-        boutonCarte.setAttribute(
-            'aria-pressed',
-            String(afficherCarte)
-        );
-
-        boutonListe.setAttribute(
-            'aria-pressed',
-            String(!afficherCarte)
-        );
-
-
-        champVue.value = afficherCarte
-            ? 'carte'
-            : 'liste';
-
-
-        /* CONSERVER LA VUE DANS L'URL */
-
+        splitLayout.classList.toggle('is-mixte', vue === 'mixte');
+        [[boutonListe, 'liste'], [boutonCarte, 'carte'], [boutonMixte, 'mixte']]
+            .forEach(([bouton, mode]) => {
+                bouton.classList.toggle('selected', vue === mode);
+                bouton.setAttribute('aria-pressed', String(vue === mode));
+            });
+        champVue.value = vue;
         const url = new URL(window.location.href);
-
-        url.searchParams.set('vue', champVue.value);
-
-        window.history.replaceState(
-            window.history.state,
-            '',
-            url
-        );
-
-
+        url.searchParams.set('vue', vue);
+        window.history.replaceState(window.history.state, '', url);
+        // Conserver le mode lors de la pagination.
+        document.querySelectorAll('.emr-pagination a[href]').forEach(lien => {
+            const destination = new URL(lien.href, window.location.href);
+            destination.searchParams.set('vue', vue);
+            lien.href = destination.toString();
+        });
         if (afficherCarte) {
-
-            if (!carte) {
-
-                initialiserCarte();
-
-            } else {
-
-                requestAnimationFrame(function () {
-
-                    carte.invalidateSize();
-
-                });
-            }
+            if (!carte) initialiserCarte();
+            if (carte) requestAnimationFrame(() => carte.invalidateSize());
         }
-
     }
 
 
@@ -1596,6 +1629,8 @@ document.addEventListener('DOMContentLoaded', function () {
         changerVue('carte');
 
     });
+
+    boutonMixte.addEventListener('click', () => changerVue('mixte'));
 
 
     /* PHOTO INTROUVABLE */
@@ -1630,7 +1665,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     changerVue(
 
-        @json(request('vue') === 'carte' ? 'carte' : 'liste')
+        @json($vueInitiale)
 
     );
 

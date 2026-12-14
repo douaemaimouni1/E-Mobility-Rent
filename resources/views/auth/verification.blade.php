@@ -1,108 +1,105 @@
 @extends('layouts.app')
-
 @section('title', 'Vérification en deux étapes')
-
+@push('styles')
+<link rel="stylesheet" href="{{ asset('css/auth-redesign.css') }}">
+@endpush
 @section('content')
-<div class="em-breadcrumb">CONNEXION / VÉRIFICATION EN DEUX ÉTAPES</div>
-<div class="em-title mb-1">Une dernière étape, et c'est parti.</div>
-<p style="font-size:13px;color:#777">Confirmez votre identité pour accéder à votre compte.</p>
-
-<div class="em-2fa">
-    <div class="em-card">
-        <span class="em-step-badge">Étape 2 sur 2</span>
-        <h2 style="font-size:22px;text-transform:none">Entrez votre code</h2>
-        <p style="font-size:13px;color:#777;margin-bottom:2px">Nous avons envoyé un code à 6 chiffres à</p>
-        <p><strong>{{ $emailMasque }}</strong></p>
-
+<section class="ui-auth em-auth-v2 em-auth-2fa">
+    <div class="ui-auth-visual em-auth-security">
+        <span class="ui-eyebrow">Sécurité du compte</span>
+        <h2>Votre compte reste protégé.</h2>
+        <p>L'authentification en deux étapes aide à vérifier votre identité.</p>
+    </div>
+    <div class="ui-auth-content">
+        <span class="ui-eyebrow">Étape 2 sur 2</span>
+        <h1>Vérification par code 2FA</h1>
+        <p class="ui-muted">Saisissez le code à six chiffres envoyé à <strong>{{ $emailMasque }}</strong>.</p>
         @if(session('succes'))
-            <div class="alert alert-success py-2" style="font-size:13px">{{ session('succes') }}</div>
+            <div class="alert alert-success" role="status">{{ session('succes') }}</div>
         @endif
-        @error('code')
-            <div class="alert alert-danger py-2" style="font-size:13px">{{ $message }}</div>
-        @enderror
-
+        @error('code') <div class="alert alert-danger" role="alert">{{ $message }}</div> @enderror
         <form method="POST" action="{{ route('2fa.verify') }}" id="form-code">
             @csrf
-            <label style="font-size:12px;font-weight:700">Code de vérification</label>
-            <div class="em-codes" id="cases">
-                @for($i = 0; $i < 6; $i++)
-                    <input type="text" inputmode="numeric" maxlength="1" autocomplete="off" {{ $i === 0 ? 'autofocus' : '' }}>
-                @endfor
-            </div>
+            <fieldset class="em-auth-code-fieldset">
+                <legend>Code de vérification</legend>
+                <div class="em-codes" id="cases">
+                    @for($i = 0; $i < 6; $i++)
+                        <input type="text" inputmode="numeric" maxlength="1" pattern="[0-9]" autocomplete="{{ $i === 0 ? 'one-time-code' : 'off' }}" aria-label="Chiffre {{ $i + 1 }}" {{ $i === 0 ? 'autofocus' : '' }} required>
+                    @endfor
+                </div>
+            </fieldset>
             <input type="hidden" name="code" id="code">
-            <button class="em-btn em-btn-yellow w-100" id="btn-valider" style="padding:12px">Vérifier le code →</button>
+            <p id="code-feedback" class="ui-error" role="status"></p>
+            <button type="submit" class="ui-btn ui-btn-primary ui-btn-block" id="btn-valider">Vérifier le code</button>
         </form>
-
-        <p style="font-size:12px;margin:14px 0 4px">
-            Ce code expire dans <strong id="compte">--:--</strong>
-        </p>
-
+        <p class="em-auth-timer">Ce code expire dans <strong id="compte">--:--</strong></p>
         <form method="POST" action="{{ route('2fa.resend') }}">
             @csrf
-            <button class="btn btn-link p-0" style="font-size:12px;color:#222;font-weight:600"
-                    @if($bloque) disabled @endif>
-                Renvoyer un nouveau code
-            </button>
+            <button type="submit" class="em-auth-resend" @if($bloque || $restantes <= 0) disabled @endif>Renvoyer un nouveau code</button>
         </form>
+        <p class="ui-muted mt-3 mb-0">Envois restants : <strong>{{ $restantes }}</strong>. Chaque renvoi consomme un envoi.</p>
     </div>
-
-    <div class="em-secu-box">
-        <div class="lbl">Sécurité</div>
-        <h3>Votre compte reste protégé.</h3>
-        <p>L'authentification à deux facteurs vérifie que vous êtes bien le titulaire du compte avant de donner accès à vos réservations et à vos annonces.</p>
-        <div class="tent">Tentatives restantes <span>{{ $restantes }}</span></div>
-        <div class="note">Vous disposez de 5 codes au total. Chaque renvoi consomme une tentative.</div>
-    </div>
-</div>
+</section>
 @endsection
-
 @push('scripts')
 <script>
-    
-    const cases = [...document.querySelectorAll('#cases input')];
+(() => {
+    const cases = Array.from(document.querySelectorAll('#cases input'));
     const hidden = document.getElementById('code');
-
+    const form = document.getElementById('form-code');
+    const compte = document.getElementById('compte');
+    const bouton = document.getElementById('btn-valider');
+    const feedback = document.getElementById('code-feedback');
+    const deadline = Date.now() + Math.max(0, Number(@json($expireDans))) * 1000;
     function maj() {
         hidden.value = cases.map(c => c.value).join('');
-        cases.forEach(c => c.classList.toggle('filled', c.value !== ''));
+        cases.forEach(c => c.classList.toggle('filled', Boolean(c.value)));
+    }
+    function remplir(texte, debut = 0) {
+        const chiffres = texte.replace(/\D/g, '').slice(0, 6);
+        if (!chiffres) return;
+        if (chiffres.length === 6) debut = 0;
+        cases.slice(debut).forEach(c => c.value = '');
+        Array.from(chiffres).forEach((ch, i) => {
+            if (cases[debut + i]) cases[debut + i].value = ch;
+        });
+        cases[Math.min(debut + chiffres.length, 5)].focus();
+        maj();
     }
     cases.forEach((c, i) => {
         c.addEventListener('input', () => {
-            c.value = c.value.replace(/\D/g, '').slice(0, 1);
+            const digits = c.value.replace(/\D/g, '');
+            if (digits.length > 1) { remplir(digits, i); return; }
+            c.value = digits.slice(0, 1);
             if (c.value && cases[i + 1]) cases[i + 1].focus();
+            feedback.textContent = '';
             maj();
         });
         c.addEventListener('keydown', e => {
             if (e.key === 'Backspace' && !c.value && cases[i - 1]) cases[i - 1].focus();
+            if (e.key === 'ArrowLeft' && cases[i - 1]) { e.preventDefault(); cases[i - 1].focus(); }
+            if (e.key === 'ArrowRight' && cases[i + 1]) { e.preventDefault(); cases[i + 1].focus(); }
         });
         c.addEventListener('paste', e => {
             e.preventDefault();
-            const t = (e.clipboardData.getData('text') || '').replace(/\D/g, '').slice(0, 6);
-            t.split('').forEach((ch, k) => { if (cases[k]) cases[k].value = ch; });
-            (cases[Math.min(t.length, 5)] || cases[5]).focus();
-            maj();
+            remplir(e.clipboardData.getData('text'), i);
         });
     });
-    document.getElementById('form-code').addEventListener('submit', e => {
+    form.addEventListener('submit', e => {
         maj();
-        if (hidden.value.length !== 6) e.preventDefault();
-    });
-
-    let reste = {{ $expireDans }};
-    const compte = document.getElementById('compte');
-    const btnValider = document.getElementById('btn-valider');
-    function tickExpire() {
-        const m = String(Math.floor(reste / 60)).padStart(2, '0');
-        const s = String(reste % 60).padStart(2, '0');
-        compte.textContent = m + ':' + s;
-        if (reste <= 0) {
-            compte.textContent = 'expiré';
-            btnValider.disabled = true;
-            return;
+        if (!/^\d{6}$/.test(hidden.value) || Date.now() >= deadline) {
+            e.preventDefault();
+            feedback.textContent = 'Saisissez un code valide ou demandez un nouveau code.';
         }
-        reste--;
-        setTimeout(tickExpire, 1000);
+    });
+    function tick() {
+        const reste = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+        compte.textContent = reste === 0 ? 'expiré' :
+            String(Math.floor(reste / 60)).padStart(2, '0') + ':' + String(reste % 60).padStart(2, '0');
+        bouton.disabled = reste === 0;
+        if (reste > 0) setTimeout(tick, 250);
     }
-    tickExpire();
+    maj(); tick();
+})();
 </script>
 @endpush

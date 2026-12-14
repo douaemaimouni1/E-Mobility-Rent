@@ -1,40 +1,46 @@
+
 @php
-    $photo = $annonce->objet?->photos
+
+    $objet = $annonce->objet;
+
+    $photo = $objet?->photos
         ?->firstWhere('est_principale', true)
-        ?? $annonce->objet?->photos?->first();
+        ?? $objet?->photos?->first();
 
     $photoUrl = null;
 
     if ($photo && $photo->chemin_photo) {
+
         $chemin = ltrim($photo->chemin_photo, '/');
 
         if (\Illuminate\Support\Str::startsWith(
-            $chemin,
-            ['images/', 'storage/']
+            $chemin, ['images/', 'storage/']
         )) {
+
             $photoUrl = asset($chemin);
+
         } else {
+
             $photoUrl = asset('storage/' . $chemin);
+
         }
     }
+
 @endphp
 
-<div class="em-vehicle-card">
+<article class="em-vehicle-card">
 
     <a href="{{ route('annonces.show', $annonce->id_annonce) }}"
        class="em-vehicle-link">
 
-        {{-- Photo du véhicule --}}
         <div class="em-vehicle-photo">
 
             @if($photoUrl)
 
-                <img
-                    src="{{ $photoUrl }}"
-                    alt="{{ $annonce->titre }}"
-                    loading="lazy"
-                    onerror="this.hidden=true; this.nextElementSibling.hidden=false;"
-                >
+                <img src="{{ $photoUrl }}"
+                     alt="{{ $annonce->titre }}"
+                     loading="lazy"
+                     onerror="this.hidden=true;this.nextElementSibling.hidden=false;">
 
                 <span hidden>Photo indisponible</span>
 
@@ -46,85 +52,121 @@
 
         </div>
 
-        {{-- Informations du véhicule --}}
         <div class="em-vehicle-info">
 
             @if($premium ?? false)
+
                 <span class="em-vehicle-premium">
-                    PREMIUM
+                    ★ PREMIUM
                 </span>
+
             @endif
 
             <h3 class="em-vehicle-title">
+
                 {{ $annonce->titre }}
+
             </h3>
 
             <div class="em-vehicle-city">
-                {{ $annonce->ville }}
+
+                📍 {{ $annonce->ville }}
+
             </div>
+
+            <div class="ui-muted">
+
+                {{ $objet?->categorie?->nom ?? '' }}
+
+            </div>
+
+            @if($annonce->livraison_possible)
+
+                <small class="ui-status ui-status-success">
+
+                    Livraison possible
+
+                </small>
+
+            @endif
 
             <div class="em-vehicle-bottom">
 
                 <strong>
+
                     {{ number_format(
                         $annonce->prix_jour, 2, ',', ' '
-                    ) }} MAD/jour
+                    ) }}
+
+                    MAD/jour
+
                 </strong>
 
                 <span class="em-vehicle-rating">
-                    ★ {{ $annonce->note_moyenne !== null
+
+                    ★ {{ isset($annonce->note_moyenne)
                         ? number_format($annonce->note_moyenne, 1)
-                        : '-' }}
+                        : '—' }}
+
                 </span>
 
             </div>
+
+            <span class="ui-btn ui-btn-primary ui-btn-block">
+
+                Voir les détails
+
+            </span>
 
         </div>
 
     </a>
 
-    {{-- Actions réservées au partenaire propriétaire --}}
-    @if(auth()->check()
-        && auth()->user()->role === 'PARTENAIRE'
-        && $annonce->objet
-        && auth()->user()->id_utilisateur
-            == $annonce->objet->id_proprietaire)
+    @auth
 
-        <div class="em-ad-actions">
+        @if(auth()->user()->role === 'PARTENAIRE'
+            && $objet
+            && auth()->user()->id_utilisateur
+                == $objet->id_proprietaire)
 
-            {{-- Modifier l'annonce --}}
-            <a href="{{ route(
-                'partenaire.annonces.edit',
-                $annonce->id_annonce
-            ) }}"
-               class="em-btn em-btn-yellow">
+            <div class="em-ad-actions">
 
-                Modifier
-
-            </a>
-
-            {{-- Archiver l'annonce --}}
-            <form
-                action="{{ route(
-                    'partenaire.annonces.archiver',
+                <a href="{{ route(
+                    'partenaire.annonces.edit',
                     $annonce->id_annonce
                 ) }}"
-                method="POST"
-                onsubmit="return confirm('Voulez-vous vraiment archiver cette annonce ?');">
+                   class="ui-btn ui-btn-primary">
 
-                @csrf
+                    Modifier
 
-                <button type="submit"
-                        class="em-btn em-btn-yellow">
+                </a>
 
-                    Archiver
+                @if($annonce->statut === 'ACTIVE')
 
-                </button>
+                    <form action="{{ route(
+                        'partenaire.annonces.archiver',
+                        $annonce->id_annonce
+                    ) }}"
+                          method="POST"
+                          onsubmit="return confirm('Archiver cette annonce ?');">
 
-            </form>
+                        @csrf
 
-        </div>
+                        <button type="submit"
+                                class="em-btn ui-btn-danger">
 
-    @endif
+                            Archiver
 
-</div>
+                        </button>
+
+                    </form>
+
+                @endif
+
+            </div>
+
+        @endif
+
+    @endauth
+
+</article>

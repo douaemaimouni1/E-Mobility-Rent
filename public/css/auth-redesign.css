@@ -1,0 +1,50 @@
+/* Refonte de l'authentification — styles locaux, sans modifier app.css */
+.em-auth-v2.ui-auth {
+    display:grid; grid-template-columns:minmax(0, .95fr) minmax(0, 1.05fr);
+    max-width:1120px; margin:28px auto; overflow:hidden; border-radius:20px;
+    border:1px solid #E7E3DE; background:#fff; box-shadow:0 8px 32px #0000000c;
+}
+.em-auth-v2 .ui-auth-visual {
+    display:flex; flex-direction:column; justify-content:flex-end; min-height:560px;
+    padding:42px; color:#fff;
+    background:linear-gradient(0deg,#171717eb,#17171720),url('../images/ui/auth-mobility.jpg') center/cover no-repeat,#262626;
+}
+.em-auth-v2 .ui-auth-visual h2 {color:#fff;font-size:clamp(25px,3vw,38px);font-weight:800;margin:12px 0;}
+.em-auth-v2 .ui-auth-visual p {color:#eee;}
+.em-auth-v2 .ui-eyebrow {color:#F58220;font-size:12px;text-transform:uppercase;letter-spacing:1px;font-weight:800;}
+.em-auth-v2 .ui-auth-content {min-width:0;display:flex;flex-direction:column;justify-content:center;padding:clamp(22px,4vw,48px);}
+.em-auth-v2 h1 {font-size:clamp(25px,3vw,32px);font-weight:800;line-height:1.2;margin:0 0 8px;}
+.em-auth-v2 .ui-auth-tabs {display:flex;border-bottom:1px solid #E7E3DE;margin-bottom:24px;}
+.em-auth-v2 .ui-auth-tabs a {flex:1;text-align:center;padding:12px;color:#666;font-weight:700;text-decoration:none;}
+.em-auth-v2 .ui-auth-tabs a.active {border-bottom:3px solid #F58220;color:#9c4804;}
+.em-auth-v2 .ui-muted {color:#666;font-size:14px;}
+.em-auth-v2 .ui-field {margin-bottom:15px;min-width:0;}
+.em-auth-v2 .ui-field label {display:block;font-size:13px;font-weight:700;margin-bottom:6px;}
+.em-auth-v2 .form-control,.em-auth-v2 .form-select {min-height:44px;border:1px solid #d6d2cd;border-radius:9px;background:#fff;color:#202020;padding:10px 12px;}
+.em-auth-v2 .form-control:focus,.em-auth-v2 .form-select:focus {border-color:#F58220;box-shadow:0 0 0 3px #f5822025;}
+.em-auth-v2 .em-auth-fields {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;}
+.em-auth-v2 .ui-password-wrapper {position:relative;}
+.em-auth-v2 .ui-password-wrapper input {padding-right:85px !important;}
+.em-auth-v2 .ui-password-toggle {position:absolute;top:50%;right:10px;transform:translateY(-50%);border:0;background:transparent;color:#555;font-size:12px;cursor:pointer;}
+.em-auth-v2 .ui-error {color:#b42318;font-size:13px;margin-top:6px;}
+.em-auth-v2 .ui-btn-primary {display:block;width:100%;border:1px solid #F58220;border-radius:9px;background:#F58220;color:#171717;font-weight:750;padding:12px;cursor:pointer;}
+.em-auth-v2 .ui-btn-primary:hover {background:#e47718;color:#171717;}
+.em-auth-v2 .ui-btn-primary:disabled,.em-auth-v2 .em-auth-resend:disabled {opacity:.5;cursor:not-allowed;}
+.em-auth-v2 .em-auth-security {background:linear-gradient(0deg,#171717e8,#17171715),url('../images/ui/security-2fa.jpg') center/cover no-repeat,#222;}
+.em-auth-v2 .em-auth-code-fieldset {border:0;padding:0;margin:15px 0 0;min-width:0;}
+.em-auth-v2 .em-auth-code-fieldset legend {font-size:14px;font-weight:700;}
+.em-auth-v2 .em-codes {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin:12px 0;}
+.em-auth-v2 .em-codes input {width:100%;min-width:0;height:clamp(40px,5vw,58px);text-align:center;border:1px solid #d6d2cd;border-radius:9px;background:#fff;font-size:22px;font-weight:750;padding:0;}
+.em-auth-v2 .em-codes input:focus,.em-auth-v2 .em-codes input.filled {border-color:#F58220;outline:2px solid #f5822033;}
+.em-auth-v2 .em-auth-timer {margin:18px 0 6px;text-align:center;color:#666;font-size:14px;}
+.em-auth-v2 .em-auth-resend {display:block;margin:auto;background:none;border:0;color:#934600;text-decoration:underline;font-weight:700;}
+.em-auth-v2 a:focus-visible,.em-auth-v2 button:focus-visible {outline:2px solid #a64e00;outline-offset:3px;}
+@media(max-width:768px) {
+    .em-auth-v2.ui-auth {grid-template-columns:1fr;margin:12px auto;}
+    .em-auth-v2 .ui-auth-visual {min-height:220px;padding:25px;}
+}
+@media(max-width:420px) {
+    .em-auth-v2 .em-auth-fields {grid-template-columns:1fr;gap:0;}
+    .em-auth-v2 .ui-auth-content {padding:18px;}
+    .em-auth-v2 .em-codes {gap:4px;}
+}

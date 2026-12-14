@@ -1,0 +1,1083 @@
+/* ======================================================
+   E-MOBILITY RENT
+   HOME PAGE & GLOBAL NAVIGATION
+====================================================== */
+
+:root {
+    --home-orange: #F58220;
+    --home-orange-dark: #D96B10;
+    --home-black: #171717;
+    --home-background: #F7F5F2;
+    --home-white: #FFFFFF;
+    --home-border: #E7E3DE;
+    --home-muted: #737373;
+    --home-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+}
+
+
+/* ======================================================
+   1. STRUCTURE GENERALE
+====================================================== */
+
+body.ui-site {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    background: var(--home-background);
+    font-family: Inter, "Segoe UI", Arial, sans-serif;
+}
+
+.ui-site .ui-site-content {
+    flex: 1;
+    width: 100%;
+    max-width: 1500px;
+    min-width: 0;
+    margin: 0 auto;
+    padding: 24px 30px;
+}
+
+
+/* ======================================================
+   2. NAVIGATION HORIZONTALE
+====================================================== */
+
+.ui-site-header {
+    position: sticky;
+    top: 0;
+    z-index: 1030;
+    background: var(--home-black);
+    color: white;
+    box-shadow: 0 3px 15px rgba(0, 0, 0, 0.12);
+}
+
+.ui-site-header .navbar {
+    background: var(--home-black);
+    padding: 10px 0;
+}
+
+.ui-navbar-inner {
+    max-width: 1600px;
+    margin: auto;
+    padding: 0 30px;
+}
+
+.ui-navbar-brand {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+    margin-right: 30px;
+}
+
+
+/* LOGO */
+
+.ui-navbar-brand img {
+    display: block;
+    width: 145px !important;
+    height: 48px !important;
+    max-width: 145px;
+    object-fit: contain;
+    background: white;
+    border-radius: 8px;
+}
+
+
+/* LIENS PRINCIPAUX */
+
+.ui-navbar-links {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.ui-site-header .nav-link {
+    position: relative;
+    padding: 12px 10px !important;
+    color: #DDDDDD;
+    background: transparent;
+    border: 0;
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+    border-radius: 6px;
+    transition: color 0.2s ease;
+}
+
+.ui-site-header .nav-link:hover,
+.ui-site-header .nav-link:focus,
+.ui-site-header .nav-link.active {
+    color: var(--home-orange);
+}
+
+.ui-site-header .nav-link.active::after {
+    content: "";
+    position: absolute;
+    bottom: 3px;
+    left: 10px;
+    right: 10px;
+    height: 3px;
+    border: 0;
+    border-radius: 4px;
+    background: var(--home-orange);
+}
+
+
+/* ACTIONS UTILISATEUR */
+
+.ui-navbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+}
+
+.ui-navbar-login {
+    color: white;
+    background: transparent;
+    border: 1px solid #666666;
+}
+
+.ui-navbar-login:hover {
+    color: var(--home-orange);
+    border-color: var(--home-orange);
+}
+
+
+/* NOTIFICATIONS */
+
+.ui-navbar-notification {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    width: 42px;
+    height: 42px;
+    text-decoration: none;
+    border-radius: 50%;
+    transition: 0.2s ease;
+}
+
+.ui-navbar-notification:hover {
+    background: #333333;
+    color: var(--home-orange);
+}
+
+.ui-navbar-notification .badge {
+    position: absolute;
+    right: -3px;
+    top: -2px;
+    background: var(--home-orange) !important;
+    font-size: 10px;
+    min-width: 18px;
+    border-radius: 20px;
+}
+
+
+/* PROFIL */
+
+.ui-account-button {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 3px 0;
+    background: transparent;
+    color: white;
+    border: none;
+}
+
+.ui-account-info {
+    display: flex;
+    flex-direction: column;
+    text-align: right;
+    line-height: 1.4;
+}
+
+.ui-account-info strong {
+    font-size: 13px;
+}
+
+.ui-account-info small {
+    color: #AAAAAA;
+    font-size: 11px;
+}
+
+.ui-account-avatar {
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    background: var(--home-orange);
+    color: var(--home-black);
+    font-weight: 800;
+}
+
+
+/* MENUS DEROULANTS */
+
+.ui-navbar-dropdown {
+    min-width: 220px;
+    padding: 8px;
+    background: white;
+    border: 1px solid var(--home-border);
+    border-radius: 12px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12);
+}
+
+.ui-navbar-dropdown .dropdown-item {
+    padding: 10px 12px;
+    font-size: 13px;
+    font-weight: 500;
+    border-radius: 7px;
+}
+
+.ui-navbar-dropdown .dropdown-item:hover,
+.ui-navbar-dropdown .dropdown-item:focus {
+    background: #FFF0DF;
+    color: #A95000;
+}
+
+
+/* RECHERCHE RAPIDE */
+
+.ui-quick-search {
+    width: 100%;
+    max-width: 1500px;
+    margin: 16px auto 0;
+    padding: 0 30px;
+}
+
+.ui-quick-search form {
+    display: flex;
+    gap: 8px;
+    max-width: 420px;
+    margin-left: auto;
+}
+
+.ui-quick-search input {
+    min-width: 0;
+    flex: 1;
+    padding: 10px;
+    border: 1px solid var(--home-border);
+    border-radius: 8px;
+    background: white;
+}
+
+
+/* ======================================================
+   3. GRANDE BANNIERE HERO
+====================================================== */
+
+.ui-home {
+    width: 100%;
+}
+
+.ui-home .ui-hero {
+
+    position: relative;
+
+    display: flex;
+
+    flex-direction: column;
+
+    align-items: stretch;
+
+    justify-content: space-between;
+
+    width: 100%;
+
+    min-height: 520px;
+
+    padding: 48px 40px 25px;
+
+    margin-bottom: 32px;
+
+    border-radius: 20px;
+
+    overflow: hidden;
+
+    /*
+       Dégradé sombre à gauche pour le texte.
+       Image visible à droite.
+    */
+
+    background:
+
+        linear-gradient(
+            90deg,
+            rgba(0, 0, 0, 0.83) 0%,
+            rgba(0, 0, 0, 0.66) 30%,
+            rgba(0, 0, 0, 0.32) 60%,
+            rgba(0, 0, 0, 0.04) 100%
+        ),
+
+        url("../images/ui/hero-mobility.jpg")
+        center 55% / cover no-repeat,
+
+        #252525;
+
+    color: white;
+}
+
+
+/* TEXTE DE LA BANNIERE */
+
+.ui-home .ui-hero-content {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 660px;
+    margin: auto 0;
+    padding: 20px 0 35px;
+}
+
+.ui-home .ui-hero .ui-eyebrow {
+    display: inline-block;
+    color: #FF9A40;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 2px;
+    margin-bottom: 12px;
+}
+
+.ui-home .ui-hero h1 {
+    color: white;
+    font-size: clamp(34px, 4vw, 58px);
+    font-weight: 850;
+    line-height: 1.1;
+    letter-spacing: -1.5px;
+    max-width: 650px;
+    margin: 0 0 20px;
+    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+}
+
+.ui-home .ui-hero-content > p {
+    max-width: 500px;
+    color: #EEEEEE;
+    font-size: 17px;
+    font-weight: 400;
+    line-height: 1.6;
+    margin: 0;
+}
+
+
+/* ======================================================
+   4. FORMULAIRE DANS LA BANNIERE
+====================================================== */
+
+.ui-home .ui-hero-search {
+
+    position: relative;
+
+    z-index: 2;
+
+    display: grid;
+
+    grid-template-columns:
+        minmax(0, 1.1fr)
+        minmax(0, 1.2fr)
+        minmax(0, 1fr)
+        minmax(0, 1fr)
+        auto;
+
+    align-items: center;
+
+    gap: 12px;
+
+    width: 100%;
+
+    max-width: none;
+
+    padding: 18px;
+
+    margin: 12px 0 0;
+
+    background: white;
+
+    color: #222222;
+
+    border: 1px solid rgba(255, 255, 255, 0.7);
+
+    border-radius: 16px;
+
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.2);
+}
+
+.ui-home .ui-search-field {
+    min-width: 0;
+    padding: 0 10px;
+    border-right: 1px solid #EEEEEE;
+}
+
+.ui-home .ui-search-field label {
+    display: block;
+    color: #222222;
+    font-size: 12px;
+    font-weight: 750;
+    margin-bottom: 5px;
+}
+
+.ui-home .ui-hero-search .ui-input {
+    display: block;
+    width: 100%;
+    height: 42px;
+    min-width: 0;
+    color: #444444;
+    background: #FFFFFF;
+    border: 1px solid #E7E3DE;
+    padding: 8px 10px;
+    font-size: 13px;
+    border-radius: 8px;
+    outline: none;
+}
+
+.ui-home .ui-hero-search .ui-input:focus {
+    border-color: var(--home-orange);
+    box-shadow: 0 0 0 3px rgba(245, 130, 32, 0.13);
+}
+
+.ui-home .ui-hero-search .ui-btn {
+    grid-column: auto;
+    min-height: 55px;
+    padding: 14px 20px;
+    font-size: 14px;
+    font-weight: 750;
+    white-space: nowrap;
+    background: var(--home-orange);
+    color: #171717;
+    border-radius: 11px;
+    border-color: var(--home-orange);
+}
+
+.ui-home .ui-hero-search .ui-btn:hover {
+    background: var(--home-orange-dark);
+    color: white;
+    border-color: var(--home-orange-dark);
+}
+
+
+/* ======================================================
+   5. SECTIONS DE L'ACCUEIL
+====================================================== */
+
+.ui-home-section {
+    margin-top: 34px;
+    margin-bottom: 38px;
+}
+
+.ui-home-section .ui-page-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 15px;
+    margin-bottom: 20px;
+}
+
+.ui-home-section .ui-page-heading h2 {
+    margin: 5px 0;
+    color: #171717;
+    font-size: 27px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+}
+
+.ui-home-section .ui-page-heading p {
+    margin: 0;
+    color: var(--home-muted);
+    font-size: 14px;
+}
+
+.ui-home-link {
+    color: #B95C05;
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 750;
+}
+
+.ui-home-link:hover {
+    color: #171717;
+    text-decoration: underline;
+}
+
+
+/* ======================================================
+   6. CATEGORIES ILLUSTREES
+====================================================== */
+
+.ui-category-grid {
+    display: grid;
+    grid-template-columns: repeat(
+        auto-fit,
+        minmax(150px, 1fr)
+    );
+    gap: 16px;
+}
+
+.ui-home .ui-category {
+
+    display: flex;
+
+    flex-direction: column;
+
+    align-items: center;
+
+    justify-content: center;
+
+    min-width: 0;
+
+    min-height: 145px;
+
+    padding: 18px 12px;
+
+    background: white;
+
+    color: #222222;
+
+    border: 1px solid var(--home-border);
+
+    border-radius: 14px;
+
+    text-decoration: none;
+
+    text-align: center;
+
+    font-weight: 700;
+
+    font-size: 14px;
+
+    box-shadow: var(--home-shadow);
+
+    transition:
+        transform 0.2s ease,
+        border-color 0.2s ease,
+        box-shadow 0.2s ease;
+}
+
+.ui-home .ui-category img {
+    display: block;
+    width: 100%;
+    max-width: 110px;
+    height: 80px;
+    object-fit: contain;
+    object-position: center;
+    margin-bottom: 12px;
+}
+
+.ui-category-placeholder {
+    display: grid;
+    place-items: center;
+    height: 80px;
+    color: var(--home-orange);
+    margin-bottom: 12px;
+}
+
+.ui-home .ui-category:hover {
+    border-color: var(--home-orange);
+    color: #171717;
+    transform: translateY(-4px);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.08);
+}
+
+
+/* ======================================================
+   7. PRESENTATION PREMIUM
+====================================================== */
+
+.ui-premium-promo {
+
+    display: grid;
+
+    grid-template-columns:
+        minmax(0, 1fr)
+        minmax(0, 2fr);
+
+    align-items: center;
+
+    gap: 25px;
+
+    padding: 30px;
+
+    margin: 30px 0 40px;
+
+    background:
+        linear-gradient(
+            120deg,
+            #FFF7EF,
+            #F4F1ED
+        );
+
+    border: 1px solid #EAE2D8;
+
+    border-radius: 18px;
+}
+
+.ui-premium-intro h2 {
+    margin: 10px 0;
+    font-size: 27px;
+    font-weight: 800;
+    color: #171717;
+}
+
+.ui-premium-intro p {
+    color: #666666;
+    font-size: 14px;
+    line-height: 1.6;
+    margin-bottom: 18px;
+}
+
+.ui-premium-features {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 15px;
+}
+
+.ui-premium-feature {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 155px;
+    padding: 20px 14px;
+    text-align: center;
+    background: white;
+    border: 1px solid #EAE4DD;
+    border-radius: 14px;
+    box-shadow: var(--home-shadow);
+}
+
+.ui-premium-feature svg {
+    color: var(--home-orange);
+    margin-bottom: 13px;
+}
+
+.ui-premium-feature h3 {
+    font-size: 16px;
+    color: #171717;
+    font-weight: 750;
+    margin-bottom: 7px;
+}
+
+.ui-premium-feature p {
+    color: #777777;
+    font-size: 12px;
+    margin: 0;
+}
+
+
+/* ======================================================
+   8. ANNONCES ET VEHICULES
+====================================================== */
+
+.ui-home .em-vehicle-card {
+    height: 100%;
+    border-radius: 16px;
+    background: white;
+    border: 1px solid var(--home-border);
+    box-shadow: var(--home-shadow);
+    overflow: hidden;
+}
+
+.ui-home .em-vehicle-photo {
+    width: 100%;
+    height: 220px;
+    padding: 18px;
+    background: white !important;
+}
+
+.ui-home .em-vehicle-photo img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain !important;
+    object-position: center;
+    background: white !important;
+}
+
+
+/* ======================================================
+   9. COMMENT CA MARCHE
+====================================================== */
+
+.ui-step-card {
+    height: 100%;
+    padding: 26px;
+    border-radius: 16px;
+    background: white;
+    border: 1px solid var(--home-border);
+    box-shadow: var(--home-shadow);
+}
+
+.ui-step-number {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    background: #FFF0DF;
+    color: #B95C05;
+    font-size: 20px;
+    font-weight: 800;
+    margin-bottom: 15px;
+}
+
+.ui-step-card h3 {
+    margin-bottom: 10px;
+    color: #171717;
+    font-size: 19px;
+    font-weight: 750;
+}
+
+.ui-step-card p {
+    margin: 0;
+    color: var(--home-muted);
+    font-size: 14px;
+    line-height: 1.7;
+}
+
+
+/* ======================================================
+   10. BANNIERE PARTENAIRE
+====================================================== */
+
+.ui-partner-banner {
+
+    display: flex;
+
+    align-items: center;
+
+    min-height: 280px;
+
+    border-radius: 20px;
+
+    padding: 40px;
+
+    margin-top: 35px;
+
+    color: white;
+
+    background:
+
+        linear-gradient(
+            90deg,
+            rgba(0, 0, 0, 0.94),
+            rgba(0, 0, 0, 0.58),
+            rgba(0, 0, 0, 0.10)
+        ),
+
+        url("../images/ui/premium-mobility.jpg")
+        center right / cover no-repeat,
+
+        #171717;
+}
+
+.ui-partner-banner > div {
+    max-width: 650px;
+}
+
+.ui-partner-banner h2 {
+    margin: 15px 0;
+    color: white;
+    font-weight: 800;
+    font-size: 30px;
+}
+
+.ui-partner-banner p {
+    color: #DDDDDD;
+    font-size: 15px;
+    margin-bottom: 20px;
+}
+
+
+/* ======================================================
+   11. FOOTER
+====================================================== */
+
+.ui-site-footer {
+    margin-top: 30px;
+    background: var(--home-black);
+    color: #DDDDDD;
+    padding: 40px 30px 25px;
+}
+
+.ui-footer-inner {
+    width: 100%;
+    max-width: 1440px;
+    margin: auto;
+}
+
+.ui-site-footer h3,
+.ui-site-footer h4 {
+    color: white;
+    margin-bottom: 18px;
+    font-size: 18px;
+    font-weight: 700;
+}
+
+.ui-site-footer p {
+    font-size: 13px;
+    margin-bottom: 9px;
+}
+
+.ui-site-footer a {
+    color: #DDDDDD;
+    text-decoration: none;
+}
+
+.ui-site-footer a:hover {
+    color: var(--home-orange);
+}
+
+.ui-footer-bottom {
+    margin-top: 25px;
+    padding-top: 20px;
+    border-top: 1px solid #444444;
+    color: #AAAAAA;
+    font-size: 12px;
+    text-align: center;
+}
+
+
+/* ======================================================
+   12. RESPONSIVE DESIGN
+====================================================== */
+
+
+/* Tablettes et petits ordinateurs */
+
+@media (max-width: 1199.98px) {
+
+    .ui-navbar-inner {
+        padding: 0 20px;
+    }
+
+    .ui-navbar-links {
+        align-items: stretch;
+        gap: 3px;
+        padding: 18px 0;
+    }
+
+    .ui-navbar-actions {
+        flex-wrap: wrap;
+        padding: 10px 0;
+        border-top: 1px solid #444444;
+    }
+
+    .ui-site-header .nav-link.active::after {
+        display: none;
+    }
+
+    .ui-site-header .nav-link.active {
+        background: rgba(245, 130, 32, 0.12);
+    }
+
+    .ui-home .ui-hero {
+        min-height: 500px;
+        padding: 35px;
+    }
+
+    .ui-home .ui-hero-search {
+        grid-template-columns:
+            repeat(2, minmax(0, 1fr));
+    }
+
+    .ui-home .ui-hero-search .ui-btn {
+        grid-column: 1 / -1;
+    }
+
+    .ui-home .ui-search-field {
+        border: none;
+        padding: 0;
+    }
+
+    .ui-premium-promo {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+}
+
+
+/* Tablettes et mobiles */
+
+@media (max-width: 768px) {
+
+    .ui-site .ui-site-content {
+        padding: 16px;
+    }
+
+    .ui-quick-search {
+        padding: 0 16px;
+    }
+
+    .ui-home .ui-hero {
+
+        min-height: 540px;
+
+        padding: 25px;
+
+        background-position:
+            center,
+            67% center,
+            center;
+    }
+
+    .ui-home .ui-hero-content {
+        padding: 25px 0;
+    }
+
+    .ui-home .ui-hero h1 {
+        font-size: 37px;
+    }
+
+    .ui-home .ui-hero-content > p {
+        font-size: 15px;
+    }
+
+    .ui-category-grid {
+        grid-template-columns:
+            repeat(3, minmax(0, 1fr));
+
+        gap: 12px;
+    }
+
+    .ui-premium-features {
+        grid-template-columns:
+            repeat(3, minmax(0, 1fr));
+    }
+
+    .ui-premium-feature {
+        padding: 15px 10px;
+    }
+
+    .ui-partner-banner {
+        padding: 25px;
+    }
+
+    .ui-account-info {
+        display: none;
+    }
+
+}
+
+
+/* Smartphones */
+
+@media (max-width: 576px) {
+
+    .ui-site .ui-site-content {
+        padding: 12px;
+    }
+
+    .ui-navbar-brand img {
+        width: 125px !important;
+        height: 42px !important;
+    }
+
+    .ui-home .ui-hero {
+
+        min-height: 0;
+
+        padding: 24px 18px 18px;
+
+        border-radius: 15px;
+
+        background:
+
+            linear-gradient(
+                180deg,
+                rgba(0, 0, 0, 0.72),
+                rgba(0, 0, 0, 0.45),
+                rgba(0, 0, 0, 0.82)
+            ),
+
+            url("../images/ui/hero-mobility.jpg")
+            65% center / cover no-repeat,
+
+            #252525;
+
+    }
+
+    .ui-home .ui-hero-content {
+        padding: 20px 0;
+    }
+
+    .ui-home .ui-hero h1 {
+        font-size: 31px;
+        letter-spacing: -0.5px;
+    }
+
+    .ui-home .ui-hero .ui-eyebrow {
+        font-size: 10px;
+    }
+
+    .ui-home .ui-hero-content > p {
+        font-size: 14px;
+    }
+
+    .ui-home .ui-hero-search {
+        grid-template-columns: minmax(0, 1fr);
+        padding: 15px;
+        gap: 13px;
+    }
+
+    .ui-home .ui-hero-search .ui-btn {
+        width: 100%;
+        white-space: normal;
+    }
+
+    .ui-category-grid {
+        grid-template-columns:
+            repeat(2, minmax(0, 1fr));
+    }
+
+    .ui-home .ui-category {
+        min-height: 125px;
+        font-size: 12px;
+        padding: 12px;
+    }
+
+    .ui-home .ui-category img {
+        height: 65px;
+    }
+
+    .ui-home-section .ui-page-heading h2 {
+        font-size: 23px;
+    }
+
+    .ui-premium-promo {
+        padding: 20px;
+    }
+
+    .ui-premium-features {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .ui-premium-feature {
+        min-height: 120px;
+    }
+
+    .ui-partner-banner h2 {
+        font-size: 24px;
+    }
+
+    .ui-site-footer {
+        padding: 25px 20px;
+    }
+
+}
+
+
+/* Accessibilité : réduction des animations */
+
+@media (prefers-reduced-motion: reduce) {
+
+    .ui-home .ui-category {
+        transition: none;
+    }
+
+    .ui-home .ui-category:hover {
+        transform: none;
+    }
+
+}
