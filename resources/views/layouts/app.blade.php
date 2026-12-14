@@ -3,200 +3,532 @@
 <html lang="fr">
 
 <head>
+
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1">
+
     <title>@yield('title', 'E-Mobility Rent')</title>
 
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="{{ asset('css/app.css') }}" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+          rel="stylesheet">
+
+    <link href="{{ asset('css/app.css') }}"
+          rel="stylesheet">
+
     @stack('styles')
+
+    <link href="{{ asset('css/redesign.css') }}"
+          rel="stylesheet">
+<link href="{{ asset('css/home-layout.css') }}"
+      rel="stylesheet">
 </head>
 
-<body>
-    <div class="em-app">
+<body class="ui-site">
 
-        <aside class="em-sidebar">
+    @php
 
-            <a href="{{ route('home') }}" class="em-brand">
-                <img
-                    src="{{ asset('images/logo-emobility.png') }}"
-                    alt="E-Mobility Rent"
-                    class="em-brand-image"
-                >
-            </a>
+        $layoutUser = Auth::user();
 
-            <nav class="em-nav">
+        $nbNotifs = 0;
+
+        if ($layoutUser && $layoutUser->role !== 'ADMIN') {
+
+            $nbNotifs = \App\Models\Notification::where(
+                'id_utilisateur',
+                Auth::id()
+            )
+            ->where('est_lue', false)
+            ->count();
+
+        }
+
+    @endphp
+
+    {{-- ==========================================
+         NAVIGATION PRINCIPALE
+    ========================================== --}}
+
+    <header class="ui-site-header">
+
+        <nav class="navbar navbar-expand-xl navbar-dark">
+
+            <div class="container-fluid ui-navbar-inner">
+
+                {{-- LOGO --}}
 
                 <a href="{{ route('home') }}"
-                    class="{{ request()->routeIs('home') ? 'active' : '' }}">
-                    Accueil
+                   class="navbar-brand ui-navbar-brand">
+
+                    <img src="{{ asset('images/logo-emobility.png') }}"
+                         alt="E-Mobility Rent">
+
                 </a>
 
-                @if(Auth::user()?->role !== 'ADMIN')
-                    <a href="{{ route('recherche.index') }}"
-                        class="{{ request()->routeIs('recherche.*', 'annonces.show', 'reservations.create') ? 'active' : '' }}">
-                        Recherche
-                    </a>
-                @endif
+                {{-- MENU MOBILE --}}
 
-                @auth
+                <button class="navbar-toggler"
+                        type="button"
+                        data-bs-toggle="collapse"
+                        data-bs-target="#mainNavigation"
+                        aria-controls="mainNavigation"
+                        aria-expanded="false"
+                        aria-label="Afficher le menu">
 
-                    @php
-                        $nbNotifs = \App\Models\Notification::where('id_utilisateur', Auth::id())
-                            ->where('est_lue', false)
-                            ->count();
-                    @endphp
+                    <span class="navbar-toggler-icon"></span>
 
-                    @if(Auth::user()?->role !== 'ADMIN')
-                        <a href="#">Mes Locations</a>
-                    @endif
+                </button>
 
-                    @if(Auth::user()->role === 'ADMIN')
+                <div class="collapse navbar-collapse"
+                     id="mainNavigation">
 
-                        <a href="{{ route('admin.dashboard') }}"
-                            class="{{ request()->routeIs('admin.dashboard') ? 'active' : '' }}">
-                            Tableau de bord
-                        </a>
+                    <ul class="navbar-nav ui-navbar-links mx-auto">
 
-                        <a href="{{ route('admin.categories.index') }}"
-                            class="{{ request()->routeIs('admin.categories.*') ? 'active' : '' }}">
-                            Catégories
-                        </a>
+                        {{-- ACCUEIL --}}
 
-                        <a href="{{ route('admin.utilisateurs.index') }}"
-                            class="{{ request()->routeIs('admin.utilisateurs.*') ? 'active' : '' }}">
-                            Utilisateurs
-                        </a>
+                        <li class="nav-item">
 
-                    @elseif(Auth::user()->role === 'PARTENAIRE')
+                            <a href="{{ route('home') }}"
+                               class="nav-link {{ request()->routeIs('home') ? 'active' : '' }}">
 
-                        <a href="{{ route('partenaire.annonces.index') }}"
-                            class="{{ request()->routeIs('partenaire.annonces.index') ? 'active' : '' }}">
-                            Mes annonces
-                        </a>
+                                Accueil
 
-                        <a href="{{ route('partenaire.demandes.index') }}"
-                            class="{{ request()->routeIs('partenaire.demandes.*') ? 'active' : '' }}">
-                            Réservations
-                        </a>
+                            </a>
 
-                    @else
+                        </li>
 
-                        <a href="{{ route('reservations.index') }}"
-                            class="{{ request()->routeIs('reservations.index') ? 'active' : '' }}">
-                            Réservations
-                        </a>
+                        {{-- ANNONCES ET CARTE --}}
 
-                    @endif
+                        @if($layoutUser?->role !== 'ADMIN')
 
-                    @if(Auth::user()->role !== 'ADMIN')
-                        <a href="{{ route('avis.index') }}"
-                            class="{{ request()->routeIs('avis.*') ? 'active' : '' }}">
-                            Évaluations
-                        </a>
+                            <li class="nav-item">
 
-                        <a href="{{ route('notifications.index') }}"
-                            class="{{ request()->routeIs('notifications.*') ? 'active' : '' }}">
-                            Notifications
-                            <span id="badge-notifs" class="badge bg-warning text-dark {{ $nbNotifs ? '' : 'd-none' }}">{{ $nbNotifs }}</span>
-                        </a>
-                    @endif
+                                <a href="{{ route('recherche.index') }}"
+                                   class="nav-link {{ request()->routeIs('recherche.*', 'annonces.show', 'reservations.create') && request('vue') !== 'carte' ? 'active' : '' }}">
 
-                    <a href="{{ route('profil.show') }}"
-                        class="{{ request()->routeIs('profil.*') ? 'active' : '' }}">
-                        Mon profil
-                    </a>
+                                    Annonces
 
-                    @if(Auth::user()?->role !== 'ADMIN')
-                        <a href="#">Paramètres</a>
-                    @endif
+                                </a>
 
-                @else
+                            </li>
 
-                    <a href="{{ route('login') }}"
-                        class="{{ request()->routeIs('login') ? 'active' : '' }}">
-                        Connexion
-                    </a>
+                            <li class="nav-item">
 
-                    <a href="{{ route('register') }}"
-                        class="{{ request()->routeIs('register') ? 'active' : '' }}">
-                        Inscription
-                    </a>
+                                <a href="{{ route('recherche.index', ['vue' => 'carte']) }}"
+                                   class="nav-link {{ request()->routeIs('recherche.*') && request('vue') === 'carte' ? 'active' : '' }}">
 
-                @endauth
+                                    Carte
 
-            </nav>
-        </aside>
+                                </a>
 
-        <div class="em-main">
+                            </li>
 
-            <header class="em-topbar">
+                        @endif
 
-                @unless(request()->routeIs('home', 'login', 'register', '2fa.*'))
+                        @auth
 
-                    <form action="{{ route('recherche.index') }}" method="GET">
-                        <input
-                            type="text"
-                            name="ville"
-                            placeholder="Rechercher par ville..."
-                            value="{{ request('ville') }}"
-                        >
-                    </form>
+                            {{-- ==================================
+                                 ADMINISTRATEUR
+                            ================================== --}}
 
-                @endunless
+                            @if($layoutUser->role === 'ADMIN')
 
-                <div class="em-user">
+                                <li class="nav-item">
 
-                    @auth
+                                    <a href="{{ route('admin.dashboard') }}"
+                                       class="nav-link {{ request()->routeIs('admin.dashboard') ? 'active' : '' }}">
 
-                        <div class="text-end">
-                            <div>
-                                {{ Auth::user()->prenom }}
-                                {{ strtoupper(substr(Auth::user()->nom, 0, 1)) }}.
+                                        Tableau de bord
+
+                                    </a>
+
+                                </li>
+
+                                <li class="nav-item">
+
+                                    <a href="{{ route('admin.categories.index') }}"
+                                       class="nav-link {{ request()->routeIs('admin.categories.*') ? 'active' : '' }}">
+
+                                        Catégories
+
+                                    </a>
+
+                                </li>
+
+                                <li class="nav-item">
+
+                                    <a href="{{ route('admin.utilisateurs.index') }}"
+                                       class="nav-link {{ request()->routeIs('admin.utilisateurs.*') ? 'active' : '' }}">
+
+                                        Utilisateurs
+
+                                    </a>
+
+                                </li>
+
+                            {{-- ==================================
+                                 PARTENAIRE
+                            ================================== --}}
+
+                            @elseif($layoutUser->role === 'PARTENAIRE')
+
+                                <li class="nav-item dropdown">
+
+                                    <a class="nav-link dropdown-toggle {{ request()->routeIs('partenaire.*') ? 'active' : '' }}"
+                                       href="#"
+                                       role="button"
+                                       data-bs-toggle="dropdown"
+                                       aria-expanded="false">
+
+                                        Espace partenaire
+
+                                    </a>
+
+                                    <ul class="dropdown-menu ui-navbar-dropdown">
+
+                                        <li>
+
+                                            <a class="dropdown-item"
+                                               href="{{ route('partenaire.annonces.index') }}">
+
+                                                Mes annonces
+
+                                            </a>
+
+                                        </li>
+
+                                        <li>
+
+                                            <a class="dropdown-item"
+                                               href="{{ route('partenaire.annonces.create') }}">
+
+                                                Déposer une annonce
+
+                                            </a>
+
+                                        </li>
+
+                                        <li>
+
+                                            <hr class="dropdown-divider">
+
+                                        </li>
+
+                                        <li>
+
+                                            <a class="dropdown-item"
+                                               href="{{ route('partenaire.demandes.index') }}">
+
+                                                Demandes de réservation
+
+                                            </a>
+
+                                        </li>
+
+                                    </ul>
+
+                                </li>
+
+                            {{-- ==================================
+                                 CLIENT
+                            ================================== --}}
+
+                            @else
+
+                                <li class="nav-item">
+
+                                    <a href="{{ route('reservations.index') }}"
+                                       class="nav-link {{ request()->routeIs('reservations.index') ? 'active' : '' }}">
+
+                                        Mes réservations
+
+                                    </a>
+
+                                </li>
+
+                            @endif
+
+                            {{-- EVALUATIONS --}}
+
+                            @if($layoutUser->role !== 'ADMIN')
+
+                                <li class="nav-item">
+
+                                    <a href="{{ route('avis.index') }}"
+                                       class="nav-link {{ request()->routeIs('avis.*') ? 'active' : '' }}">
+
+                                        Évaluations
+
+                                    </a>
+
+                                </li>
+
+                            @endif
+
+                        @endauth
+
+                    </ul>
+
+                    {{-- ==================================
+                         ACTIONS UTILISATEUR
+                    ================================== --}}
+
+                    <div class="ui-navbar-actions">
+
+                        @guest
+
+                            <a href="{{ route('login') }}"
+                               class="ui-btn ui-navbar-login">
+
+                                Connexion
+
+                            </a>
+
+                            <a href="{{ route('register') }}"
+                               class="ui-btn ui-btn-primary">
+
+                                Inscription
+
+                            </a>
+
+                        @else
+
+                            {{-- NOTIFICATIONS --}}
+
+                            @if($layoutUser->role !== 'ADMIN')
+
+                                <a href="{{ route('notifications.index') }}"
+                                   class="ui-navbar-notification"
+                                   aria-label="Notifications"
+                                   title="Notifications">
+
+                                    <svg width="23"
+                                         height="23"
+                                         viewBox="0 0 24 24"
+                                         fill="none"
+                                         stroke="currentColor"
+                                         stroke-width="1.8"
+                                         stroke-linecap="round"
+                                         stroke-linejoin="round"
+                                         aria-hidden="true">
+
+                                        <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/>
+
+                                        <path d="M10 21h4"/>
+
+                                    </svg>
+
+                                    <span id="badge-notifs"
+                                          class="badge bg-warning text-dark {{ $nbNotifs ? '' : 'd-none' }}">
+
+                                        {{ $nbNotifs }}
+
+                                    </span>
+
+                                </a>
+
+                            @endif
+
+                            {{-- MENU DU PROFIL --}}
+
+                            <div class="dropdown">
+
+                                <button type="button"
+                                        class="ui-account-button dropdown-toggle"
+                                        data-bs-toggle="dropdown"
+                                        aria-expanded="false">
+
+                                    <span class="ui-account-info">
+
+                                        <strong>
+
+                                            {{ $layoutUser->prenom }}
+                                            {{ mb_strtoupper(mb_substr($layoutUser->nom, 0, 1)) }}.
+
+                                        </strong>
+
+                                        <small>
+
+                                            {{ ucfirst(strtolower($layoutUser->role)) }}
+
+                                        </small>
+
+                                    </span>
+
+                                    <span class="ui-account-avatar">
+
+                                        {{ mb_strtoupper(mb_substr($layoutUser->prenom, 0, 1)) }}{{ mb_strtoupper(mb_substr($layoutUser->nom, 0, 1)) }}
+
+                                    </span>
+
+                                </button>
+
+                                <ul class="dropdown-menu dropdown-menu-end ui-navbar-dropdown">
+
+                                    <li>
+
+                                        <a class="dropdown-item"
+                                           href="{{ route('profil.show') }}">
+
+                                            Mon profil
+
+                                        </a>
+
+                                    </li>
+
+                                    <li>
+
+                                        <hr class="dropdown-divider">
+
+                                    </li>
+
+                                    <li>
+
+                                        <form method="POST"
+                                              action="{{ route('logout') }}">
+
+                                            @csrf
+
+                                            <button type="submit"
+                                                    class="dropdown-item text-danger">
+
+                                                Déconnexion
+
+                                            </button>
+
+                                        </form>
+
+                                    </li>
+
+                                </ul>
+
                             </div>
 
-                            <small class="text-muted">
-                                {{ ucfirst(strtolower(Auth::user()->role)) }}
-                            </small>
-                        </div>
+                        @endguest
 
-                        <a href="{{ route('profil.show') }}" style="text-decoration:none">
-                            <span class="em-avatar">
-                                {{ strtoupper(substr(Auth::user()->prenom, 0, 1)) }}{{ strtoupper(substr(Auth::user()->nom, 0, 1)) }}
-                            </span>
-                        </a>
-
-                        <form method="POST" action="{{ route('logout') }}">
-                            @csrf
-                            <button class="btn btn-outline-dark btn-sm">
-                                Déconnexion
-                            </button>
-                        </form>
-
-                    @else
-
-                        <a href="{{ route('login') }}" class="em-btn em-btn-yellow">
-                            Connexion / Inscription
-                        </a>
-
-                    @endauth
+                    </div>
 
                 </div>
-            </header>
 
-            <div class="em-content">
-                @yield('content')
+            </div>
+
+        </nav>
+
+    </header>
+
+
+    {{-- ==========================================
+         CONTENU PRINCIPAL
+    ========================================== --}}
+
+    <main class="em-content ui-site-content">
+
+        @yield('content')
+
+    </main>
+
+
+    {{-- ==========================================
+         FOOTER
+    ========================================== --}}
+
+    <footer class="ui-footer ui-site-footer">
+
+        <div class="ui-footer-inner">
+
+            <div class="ui-grid-3">
+
+                <div>
+
+                    <h3>E-Mobility Rent</h3>
+
+                    <p>
+
+                        Plateforme de location de moyens de
+                        transport électriques entre particuliers.
+
+                    </p>
+
+                </div>
+
+                <div>
+
+                    <h4>Navigation</h4>
+
+                    <p>
+
+                        <a href="{{ route('home') }}">
+                            Accueil
+                        </a>
+
+                    </p>
+
+                    @if($layoutUser?->role !== 'ADMIN')
+
+                        <p>
+
+                            <a href="{{ route('recherche.index') }}">
+                                Toutes les annonces
+                            </a>
+
+                        </p>
+
+                        <p>
+
+                            <a href="{{ route('recherche.index', ['vue' => 'carte']) }}">
+                                Carte interactive
+                            </a>
+
+                        </p>
+
+                    @endif
+
+                </div>
+
+                <div>
+
+                    <h4>Notre engagement</h4>
+
+                    <p>Mobilité électrique</p>
+
+                    <p>Location entre particuliers</p>
+
+                    <p>Mobilité responsable</p>
+
+                </div>
+
+            </div>
+
+            <div class="ui-footer-bottom">
+
+                © {{ date('Y') }} E-Mobility Rent.
+                Tous droits réservés.
+
             </div>
 
         </div>
-    </div>
+
+    </footer>
+
+
+    {{-- ==========================================
+         SCRIPTS
+    ========================================== --}}
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script src="{{ asset('js/redesign.js') }}"
+            defer></script>
+
     @stack('scripts')
 
     @auth
+
         @include('partials.notifications-direct')
+
     @endauth
 
 </body>
+
 </html>

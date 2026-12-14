@@ -3,6 +3,7 @@
 @section('title', $annonce->titre)
 
 @section('content')
+<div class="ui-detail-page">
 
     @php
         $objet = $annonce->objet;
@@ -96,7 +97,7 @@
          TITRE DE L'ANNONCE
     ========================================== --}}
 
-    <div class="em-title">
+    <div class="em-title ui-detail-heading">
 
         {{ $annonce->titre }} – {{ $annonce->ville }}
 
@@ -107,13 +108,13 @@
     </div>
 
 
-    <div class="row g-3">
+    <div class="ui-detail-layout ui-detail-columns">
 
         {{-- ==========================================
              COLONNE GAUCHE
         ========================================== --}}
 
-        <div class="col-lg-8">
+        <div class="ui-detail-main">
 
 
             {{-- GALERIE DES PHOTOS --}}
@@ -122,8 +123,7 @@
 
                 <h2>Galerie</h2>
 
-                <div class="em-photo"
-                     style="aspect-ratio:16/8">
+                <div class="em-photo ui-gallery-main">
 
                     @if($principale)
 
@@ -251,6 +251,15 @@
 
                     </div>
 
+
+                    @if($v && $v->puissance_w !== null)
+                        <div class="col-6">
+                            <div class="em-spec">
+                                <small>Puissance</small>
+                                <strong>{{ (int) $v->puissance_w }} W</strong>
+                            </div>
+                        </div>
+                    @endif
 
                     {{-- MARQUE ET ETAT --}}
 
@@ -451,18 +460,18 @@
              COLONNE DROITE
         ========================================== --}}
 
-        <div class="col-lg-4">
+        <div class="ui-detail-aside">
 
 
             {{-- ==========================================
                  FORMULAIRE DE RESERVATION
             ========================================== --}}
 
-            <div class="em-card">
+            <div class="em-card ui-detail-booking">
 
-                <h2>Réserver</h2>
+                <h2>Réserver ce véhicule</h2>
 
-                <div style="font-size:24px;font-weight:700">
+                <div class="ui-price">
 
                     {{ number_format($annonce->prix_jour, 2, ',', ' ') }}
 
@@ -784,6 +793,7 @@
 
     </div>
 
+</div> {{-- /ui-detail-page --}}
 @endsection
 
 
@@ -1209,6 +1219,19 @@ document.addEventListener('DOMContentLoaded', function () {
         object-fit: contain !important;
     }
 
+    .ui-detail-page { max-width: 1400px; margin: auto; }
+    .ui-detail-heading { font-size: clamp(23px, 3vw, 34px); font-weight: 800; margin: 14px 0 22px; }
+    .ui-detail-columns { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+    .ui-detail-main, .ui-detail-aside { min-width: 0; }
+    .ui-detail-page .em-card { border-radius: 16px; border: 1px solid #E7E3DE; box-shadow: 0 4px 14px #00000008; }
+    .ui-detail-page .ui-gallery-main { height: clamp(250px, 36vw, 420px); aspect-ratio: auto; padding: 15px; }
+    .ui-detail-page .em-spec { padding: 14px; border-radius: 12px; background: #FAF9F7; }
+    .ui-detail-page .em-photo { background: white !important; }
+    .ui-detail-page .ui-price { font-size: 30px; font-weight: 800; }
+    .ui-detail-page .em-total { border-top: 1px solid #E7E3DE; padding-top: 14px; margin-top: 18px; }
+    .ui-detail-page #reservation-erreur[hidden] { display: none !important; }
+    .ui-detail-page .em-similar .em-photo { flex-shrink: 0; }
+    @media (max-width: 992px) { .ui-detail-columns { grid-template-columns: minmax(0, 1fr); } }
 </style>
 
 @endpush
