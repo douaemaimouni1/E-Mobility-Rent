@@ -32,7 +32,6 @@
         @csrf
         @method('PUT')
 
-        {{-- INFORMATIONS GENERALES --}}
         <div class="card shadow-sm mb-4">
             <div class="card-header bg-dark text-white">
                 <h5 class="mb-0">1. Informations générales</h5>
@@ -67,7 +66,6 @@
                     <select name="id_categorie" class="form-select" required>
                         <option value="">Choisir une catégorie</option>
 
-                        {{-- Seulement les catégories du même type que l'objet --}}
                         @foreach ($categories as $categorie)
                             @if (\App\Http\Controllers\AnnonceController::typeDeCategorie($categorie->nom) === $annonce->objet->type_objet)
                                 <option value="{{ $categorie->id_categorie }}"
@@ -125,7 +123,6 @@
             </div>
         </div>
 
-        {{-- INFORMATIONS VEHICULE --}}
         <div class="card shadow-sm mb-4"
              id="vehicule_fields"
              style="{{ $annonce->objet->type_objet === 'VEHICULE' ? '' : 'display:none;' }}">
@@ -180,7 +177,6 @@
             </div>
         </div>
 
-        {{-- INFORMATIONS EQUIPEMENT --}}
         <div class="card shadow-sm mb-4"
              id="equipement_fields"
              style="{{ $annonce->objet->type_objet === 'EQUIPEMENT' ? '' : 'display:none;' }}">
@@ -217,7 +213,6 @@
             </div>
         </div>
 
-        {{-- DISPONIBILITE ET TARIFICATION --}}
         <div class="card shadow-sm mb-4">
             <div class="card-header bg-dark text-white">
                 <h5 class="mb-0">3. Disponibilité et tarification</h5>
@@ -304,8 +299,6 @@
             </div>
         </div>
 
-        
-{{-- PHOTOS EXISTANTES --}}
 <div class="card shadow-sm mb-4">
     <div class="card-header bg-dark text-white">
         <h5 class="mb-0">4. Gestion des photos</h5>
@@ -377,15 +370,13 @@
                multiple>
 
         <small class="text-muted">
-            Les photos non cochées seront conservées.
+            Minimum 1 photo, maximum 5 au total. Les photos non cochées seront conservées.
             Les nouvelles photos seront ajoutées à la galerie.
         </small>
 
     </div>
 </div>
 
-
-        {{-- BOUTONS --}}
         <div class="d-flex justify-content-end gap-2 mb-4">
 
             <a href="{{ route('annonces.show', $annonce->id_annonce) }}"

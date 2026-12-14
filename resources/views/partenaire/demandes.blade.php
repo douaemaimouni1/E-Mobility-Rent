@@ -1,48 +1,101 @@
 @extends('layouts.app')
 @section('title', 'Demandes de réservation')
 
+@push('styles')
+    <link href="{{ asset('css/client-pages.css') }}" rel="stylesheet">
+@endpush
+
 @section('content')
-    <h1 class="h4 mb-3">Demandes de réservation reçues</h1>
+    @php
+        $demandes->loadMissing('annonce.objet.photos');
+        $stats = [
+            ['calendrier', '', $demandes->count(), 'Demandes au total'],
+            ['horloge', '', $demandes->where('statut', 'EN_ATTENTE')->count(), 'En attente'],
+            ['valide', 'is-success', $demandes->whereIn('statut', ['CONFIRMEE', 'EN_COURS'])->count(), 'Confirmées'],
+            ['valide', 'is-muted', $demandes->where('statut', 'TERMINEE')->count(), 'Terminées'],
+        ];
+        $couleurs = [
+            'EN_ATTENTE' => 'is-wait',
+            'CONFIRMEE' => 'is-success',
+            'EN_COURS' => 'is-success',
+            'ANNULEE' => 'is-danger',
+            'REFUSEE' => 'is-danger',
+        ];
+    @endphp
 
-    @if(session('success'))
-    <div class="alert alert-success">{{ session('success') }}</div> @endif
-    @if($errors->any())
-    <div class="alert alert-danger">{{ $errors->first() }}</div> @endif
+    <div class="mr-page">
+        <div class="mr-hero">
+            <div>
+                <h1>Demandes de réservation reçues</h1>
+                <p>Acceptez ou refusez les demandes de vos clients.</p>
+            </div>
+            <div class="mr-hero-icon">@include('partials.mr-icone', ['nom' => 'calendrier'])</div>
+        </div>
 
-    @forelse($demandes as $d)
-        <div class="card p-3 mb-2">
-            <div class="d-flex justify-content-between flex-wrap gap-2">
-                <div>
-                    <strong>{{ $d->annonce->titre }}</strong>
-                    <div class="small text-muted">
-                        Client : {{ $d->client->prenom }} {{ $d->client->nom }} ·
-                        du {{ $d->date_debut }} au {{ $d->date_fin }} ·
-                        {{ $d->montant_total }} MAD · {{ $d->mode_recuperation }}
+        @if(session('success'))
+            <div class="mr-alert">{{ session('success') }}</div>
+        @endif
+        @if($errors->any())
+            <div class="mr-alert is-danger">{{ $errors->first() }}</div>
+        @endif
+
+        <div class="mr-stats">
+            @foreach($stats as [$icone, $teinte, $nombre, $libelle])
+                <div class="mr-card mr-stat">
+                    <span class="mr-round {{ $teinte }}">@include('partials.mr-icone', ['nom' => $icone])</span>
+                    <div>
+                        <strong>{{ $nombre }}</strong>
+                        <small>{{ $libelle }}</small>
                     </div>
-                    <span class="badge bg-secondary">{{ $d->statut }}</span>
-                    <div class="mt-2">
-                        @if($d->annonce->statut === 'ACTIVE')
-                            <a href="{{ route('annonces.show', $d->id_annonce) }}" class="btn btn-outline-dark btn-sm">
-                                Voir l'annonce
-                            </a>
+                </div>
+            @endforeach
+        </div>
+
+        @forelse($demandes as $d)
+            <div class="mr-card mr-row">
+                @include('partials.mr-photo', ['annonce' => $d->annonce])
+
+                <div class="mr-body">
+                    <h2 class="mr-title">{{ $d->annonce->titre }}</h2>
+                    <div class="mr-meta">
+                        <span>Client : {{ $d->client->prenom }} {{ $d->client->nom }}</span>
+                        <span>@include('partials.mr-icone', ['nom' => 'calendrier']) du {{ $d->date_debut }} au {{ $d->date_fin }}</span>
+                        <span>@include('partials.mr-icone', ['nom' => 'lieu']) {{ $d->mode_recuperation }}</span>
+                    </div>
+                    <div class="mr-price">{{ $d->montant_total }} MAD</div>
+                    <div class="mr-meta">
+                        @if($note = $notesClients->get($d->id_client))
+                            <span><span class="mr-stars">★</span> Note du client : {{ number_format($note->note, 1) }}/5 ({{ $note->nb }} avis)</span>
                         @else
-                            <span class="small text-muted">Annonce non disponible</span>
+                            <span>Ce client n'a pas encore d'avis</span>
+                        @endif
+                        <a href="{{ route('clients.show', $d->id_client) }}" class="mr-btn mr-btn-link">Voir les avis du client</a>
+                    </div>
+                </div>
+
+                <div class="mr-side">
+                    <span class="mr-badge {{ $couleurs[$d->statut] ?? '' }}">{{ $d->statut }}</span>
+                    <div class="mr-actions">
+                        @if($d->annonce->statut === 'ACTIVE')
+                            <a href="{{ route('annonces.show', $d->id_annonce) }}" class="mr-btn">Voir l'annonce</a>
+                        @else
+                            <span class="mr-meta">Annonce non disponible</span>
+                        @endif
+                        @if($d->statut === 'EN_ATTENTE')
+                            <form method="POST" action="{{ route('partenaire.demandes.accepter', $d->id_reservation) }}">
+                                @csrf
+                                <button class="mr-btn mr-btn-primary">Accepter</button>
+                            </form>
+                            <form method="POST" action="{{ route('partenaire.demandes.refuser', $d->id_reservation) }}">
+                                @csrf
+                                <button class="mr-btn">Refuser</button>
+                            </form>
                         @endif
                     </div>
                 </div>
-                @if($d->statut === 'EN_ATTENTE')
-                    <div class="d-flex gap-2">
-                        <form method="POST" action="{{ route('partenaire.demandes.accepter', $d->id_reservation) }}">
-                            @csrf <button class="btn btn-success btn-sm">Accepter</button>
-                        </form>
-                        <form method="POST" action="{{ route('partenaire.demandes.refuser', $d->id_reservation) }}">
-                            @csrf <button class="btn btn-outline-danger btn-sm">Refuser</button>
-                        </form>
-                    </div>
-                @endif
             </div>
-        </div>
-    @empty
-        <p class="text-muted">Aucune demande pour le moment.</p>
-    @endforelse
+        @empty
+            <div class="mr-card mr-empty">Aucune demande pour le moment.</div>
+        @endforelse
+    </div>
 @endsection

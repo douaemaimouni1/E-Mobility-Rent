@@ -22,7 +22,17 @@ class DemandeReservationController extends Controller
             ->orderByDesc('date_reservation')
             ->get();
 
-        return view('partenaire.demandes', compact('demandes'));
+        $notesClients = DB::table('avis')
+            ->join('reservation', 'avis.id_reservation', '=', 'reservation.id_reservation')
+            ->whereIn('reservation.id_client', $demandes->pluck('id_client'))
+            ->where('avis.type_evaluation', 'PARTENAIRE_VERS_CLIENT')
+            ->where('avis.est_visible', true)
+            ->groupBy('reservation.id_client')
+            ->selectRaw('reservation.id_client, AVG(avis.note_sympathie) as note, COUNT(*) as nb')
+            ->get()
+            ->keyBy('id_client');
+
+        return view('partenaire.demandes', compact('demandes', 'notesClients'));
     }
 
     public function accepter(Request $request, int $id)

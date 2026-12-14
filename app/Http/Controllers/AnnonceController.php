@@ -19,21 +19,19 @@ use Illuminate\Validation\Rule;
 
 class AnnonceController extends Controller
 {
-    // Tarifs premium : durée en jours => prix en MAD
+
     public const TARIFS_PREMIUM = [
         7  => 50,
         15 => 90,
         30 => 150,
     ];
 
-    // Catégories qui sont des équipements (toutes les autres sont des véhicules électriques)
     public const CATEGORIES_EQUIPEMENT = [
         'Casque',
         'Gants',
         'Autres équipements',
     ];
 
-    // Renvoie 'EQUIPEMENT' ou 'VEHICULE' selon le nom de la catégorie
     public static function typeDeCategorie(string $nom): string
     {
         $nom = mb_strtolower(trim($nom));
@@ -47,7 +45,6 @@ class AnnonceController extends Controller
         return str_contains($nom, 'équipement') ? 'EQUIPEMENT' : 'VEHICULE';
     }
 
-    // Vérifie que la catégorie choisie correspond au type d'objet
     private function verifierCategorie($validator, Request $request): void
     {
         $categorie = Categorie::find($request->id_categorie);
@@ -103,11 +100,14 @@ class AnnonceController extends Controller
             'taille' => ['nullable', 'string', 'max:50'],
             'caracteristiques' => ['nullable', 'string'],
 
-            'photos' => ['nullable', 'array', 'max:8'],
+            'photos' => ['required', 'array', 'min:1', 'max:5'],
             'photos.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
 
-            // Option premium facultative dès la création (7, 15 ou 30 jours)
             'duree_premium' => ['nullable', Rule::in(array_keys(self::TARIFS_PREMIUM))],
+        ], [
+            'photos.required' => 'Ajoutez au moins 1 photo.',
+            'photos.min' => 'Ajoutez au moins 1 photo.',
+            'photos.max' => 'Une annonce ne peut pas contenir plus de 5 photos.',
         ]);
 
         $validator->after(function ($validator) use ($request) {
@@ -192,7 +192,6 @@ class AnnonceController extends Controller
                     'statut' => 'ACTIVE',
                 ], 'id_annonce');
 
-                // Option premium choisie dès la création : active tout de suite (RG5)
                 if (!empty($validated['duree_premium'])) {
                     $duree = (int) $validated['duree_premium'];
 
@@ -206,7 +205,6 @@ class AnnonceController extends Controller
                     ]);
                 }
 
-                // Enregistrer les photos
                 if ($request->hasFile('photos')) {
                     foreach ($request->file('photos') as $index => $photo) {
                         $chemin = $photo->store('annonces', 'public');
@@ -277,7 +275,6 @@ class AnnonceController extends Controller
         ));
     }
 
-    // Enregistrer les modifications
     public function update(Request $request, $id)
     {
         $annonce = Annonce::with('objet.photos')->findOrFail($id);
@@ -398,10 +395,12 @@ class AnnonceController extends Controller
 
         $nombreNouvellesPhotos = count($request->file('photos', []));
 
-        if ($nombrePhotosRestantes + $nombreNouvellesPhotos > 8) {
+        $totalPhotos = $nombrePhotosRestantes + $nombreNouvellesPhotos;
+
+        if ($totalPhotos < 1 || $totalPhotos > 5) {
             return back()
                 ->withErrors([
-                    'photos' => 'Une annonce ne peut pas contenir plus de 8 photos au total.'
+                    'photos' => 'Une annonce doit contenir entre 1 et 5 photos.'
                 ])
                 ->withInput();
         }
@@ -550,17 +549,14 @@ class AnnonceController extends Controller
     {
         $annonce = Annonce::with('objet')->findOrFail($id);
 
-        // Vérifier que l'annonce appartient au partenaire connecté
         if ($annonce->objet->id_proprietaire != auth()->user()->id_utilisateur) {
             abort(403, 'Vous ne pouvez pas archiver cette annonce.');
         }
 
-        // Vérifier que l'annonce est encore active
         if ($annonce->statut !== 'ACTIVE') {
             return back()->with('error', 'Cette annonce n’est pas active.');
         }
 
-        // Archiver l'annonce sans supprimer ses données
         $annonce->statut = 'ARCHIVEE';
         $annonce->save();
 
@@ -568,7 +564,6 @@ class AnnonceController extends Controller
         ->route('partenaire.annonces.index')            ->with('success', 'Votre annonce a été archivée avec succès.');
     }
 
-        
     public function mesAnnonces()
     {
         $annonces = Annonce::with(['objet.photos', 'objet.categorie', 'premiums'])
@@ -606,12 +601,10 @@ class AnnonceController extends Controller
     {
         $annonce = Annonce::with(['objet.photos', 'objet.categorie'])->findOrFail($id);
 
-        // L'annonce doit appartenir au partenaire connecté (RG21)
         if ($annonce->objet->id_proprietaire != auth()->user()->id_utilisateur) {
             abort(403, 'Vous ne pouvez pas mettre cette annonce en premium.');
         }
 
-        // Seule une annonce en ligne peut devenir premium
         if ($annonce->statut !== 'ACTIVE') {
             return redirect()
                 ->route('partenaire.annonces.index')
@@ -627,24 +620,20 @@ class AnnonceController extends Controller
     {
         $annonce = Annonce::with('objet')->findOrFail($id);
 
-        // L'annonce doit appartenir au partenaire connecté (RG21)
         if ($annonce->objet->id_proprietaire != auth()->user()->id_utilisateur) {
             abort(403, 'Vous ne pouvez pas mettre cette annonce en premium.');
         }
 
-        // Seule une annonce en ligne peut devenir premium
         if ($annonce->statut !== 'ACTIVE') {
             return back()->with('error', 'Seule une annonce active peut devenir premium.');
         }
 
-        // La durée doit être 7, 15 ou 30 jours (BF-15, RG5)
         $validated = $request->validate([
             'duree_jours' => ['required', Rule::in(array_keys(self::TARIFS_PREMIUM))],
         ]);
 
         $duree = (int) $validated['duree_jours'];
 
-        // Refuser si un premium est déjà en cours pour cette annonce
         $dejaPremium = Premium::where('id_annonce', $annonce->id_annonce)
             ->where('statut', 'ACTIVE')
             ->where('date_fin', '>=', now())
@@ -654,7 +643,6 @@ class AnnonceController extends Controller
             return back()->with('error', 'Cette annonce est déjà premium.');
         }
 
-        // Activer le premium tout de suite (pas de paiement en ligne)
         $debut = now();
         $fin = now()->addDays($duree);
 

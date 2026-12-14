@@ -31,7 +31,6 @@
 
         @csrf
 
-        {{-- INFORMATIONS GENERALES --}}
         <div class="card shadow-sm mb-4">
             <div class="card-header bg-dark text-white">
                 <h5 class="mb-0">1. Informations générales</h5>
@@ -129,7 +128,6 @@
             </div>
         </div>
 
-        {{-- INFORMATIONS VEHICULE --}}
         <div class="card shadow-sm mb-4" id="vehicule_fields" style="display:none;">
             <div class="card-header bg-dark text-white">
                 <h5 class="mb-0">2. Caractéristiques du véhicule</h5>
@@ -181,7 +179,6 @@
             </div>
         </div>
 
-        {{-- INFORMATIONS EQUIPEMENT --}}
         <div class="card shadow-sm mb-4" id="equipement_fields" style="display:none;">
             <div class="card-header bg-dark text-white">
                 <h5 class="mb-0">2. Caractéristiques de l'équipement</h5>
@@ -217,7 +214,6 @@
             </div>
         </div>
 
-        {{-- DISPONIBILITE ET TARIFICATION --}}
         <div class="card shadow-sm mb-4">
             <div class="card-header bg-dark text-white">
                 <h5 class="mb-0">3. Disponibilité et tarification</h5>
@@ -303,7 +299,6 @@
             </div>
         </div>
 
-        {{-- PHOTOS --}}
         <div class="card shadow-sm mb-4">
             <div class="card-header bg-dark text-white">
                 <h5 class="mb-0">4. Photos</h5>
@@ -312,18 +307,19 @@
             <div class="card-body">
                 <label class="form-label">Ajouter des photos</label>
                 <input type="file"
+                       id="photos"
                        name="photos[]"
                        class="form-control"
-                       accept="image/*"
-                       multiple>
+                       accept="image/jpeg,image/png,image/webp"
+                       multiple
+                       required>
 
                 <small class="text-muted">
-                    Vous pouvez sélectionner plusieurs photos de votre objet.
+                    Minimum 1 photo, maximum 5.
                 </small>
             </div>
         </div>
 
-        {{-- OPTION PREMIUM (facultative) --}}
         <div class="card shadow-sm mb-4">
             <div class="card-header bg-dark text-white">
                 <h5 class="mb-0">5. Option Premium (facultatif)</h5>
@@ -346,7 +342,6 @@
             </div>
         </div>
 
-        {{-- BOUTONS --}}
         <div class="d-flex justify-content-end gap-2 mb-4">
             <a href="{{ route('home') }}" class="btn btn-outline-secondary">
                 Annuler
@@ -365,6 +360,12 @@
 
 @push('scripts')
 <script>
+    document.getElementById('photos').addEventListener('change', function () {
+        this.setCustomValidity(this.files.length > 5 ? 'Choisissez 5 photos au maximum.' : '');
+        this.reportValidity();
+    });
+</script>
+<script>
 document.addEventListener('DOMContentLoaded', function () {
 
     const typeObjet = document.getElementById('type_objet');
@@ -372,10 +373,8 @@ document.addEventListener('DOMContentLoaded', function () {
     const vehiculeFields = document.getElementById('vehicule_fields');
     const equipementFields = document.getElementById('equipement_fields');
 
-    // On garde une copie de toutes les catégories (sauf la 1re option vide)
     const toutesCategories = Array.from(selectCategorie.options).slice(1);
 
-    // Affiche seulement les catégories du type choisi
     function filtrerCategories() {
         const type = typeObjet.value;
         const ancienChoix = selectCategorie.value;
@@ -384,7 +383,6 @@ document.addEventListener('DOMContentLoaded', function () {
             ? 'Choisir une catégorie'
             : "Choisir d'abord un type d'objet";
 
-        // On enlève toutes les catégories puis on remet les bonnes
         toutesCategories.forEach(function (option) { option.remove(); });
 
         toutesCategories.forEach(function (option) {
@@ -393,7 +391,6 @@ document.addEventListener('DOMContentLoaded', function () {
             }
         });
 
-        // Si l'ancienne catégorie n'existe plus dans la liste, on vide le choix
         selectCategorie.value = ancienChoix;
         if (selectCategorie.value !== ancienChoix) {
             selectCategorie.value = '';
@@ -402,8 +399,6 @@ document.addEventListener('DOMContentLoaded', function () {
         selectCategorie.disabled = !type;
     }
 
-    // Affiche une section et active ses champs, ou la cache et désactive ses champs
-    // (un champ désactivé n'est pas envoyé au serveur)
     function afficherSection(section, visible) {
         section.style.display = visible ? 'block' : 'none';
         section.querySelectorAll('input, textarea, select').forEach(function (champ) {

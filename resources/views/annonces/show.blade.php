@@ -32,12 +32,6 @@
 
         $dateMinimum = max($aujourdhui, $dispoDebut);
 
-        /*
-        |--------------------------------------------------------------------------
-        | Gestion des chemins des photos
-        |--------------------------------------------------------------------------
-        */
-
         $urlPhoto = function ($chemin) {
 
             if (!$chemin) {
@@ -68,11 +62,6 @@
         }
     @endphp
 
-
-    {{-- ==========================================
-         FIL D'ARIANE
-    ========================================== --}}
-
     <div class="em-breadcrumb">
 
         <a href="{{ route('home') }}">
@@ -92,11 +81,6 @@
 
     </div>
 
-
-    {{-- ==========================================
-         TITRE DE L'ANNONCE
-    ========================================== --}}
-
     <div class="em-title ui-detail-heading">
 
         {{ $annonce->titre }} – {{ $annonce->ville }}
@@ -107,17 +91,9 @@
 
     </div>
 
-
     <div class="ui-detail-layout ui-detail-columns">
 
-        {{-- ==========================================
-             COLONNE GAUCHE
-        ========================================== --}}
-
         <div class="ui-detail-main">
-
-
-            {{-- GALERIE DES PHOTOS --}}
 
             <div class="em-card">
 
@@ -142,9 +118,6 @@
                     @endif
 
                 </div>
-
-
-                {{-- PHOTOS SECONDAIRES : seulement celles qui existent --}}
 
                 @if($autres->isNotEmpty())
 
@@ -171,11 +144,6 @@
 
             </div>
 
-
-            {{-- ==========================================
-                 DESCRIPTION ET CARACTERISTIQUES
-            ========================================== --}}
-
             <div class="em-card">
 
                 <h2>Description et caractéristiques</h2>
@@ -187,9 +155,6 @@
                 </p>
 
                 <div class="row g-2">
-
-
-                    {{-- AUTONOMIE --}}
 
                     <div class="col-6">
 
@@ -209,9 +174,6 @@
 
                     </div>
 
-
-                    {{-- VITESSE --}}
-
                     <div class="col-6">
 
                         <div class="em-spec">
@@ -229,9 +191,6 @@
                         </div>
 
                     </div>
-
-
-                    {{-- POIDS --}}
 
                     <div class="col-6">
 
@@ -251,7 +210,6 @@
 
                     </div>
 
-
                     @if($v && $v->puissance_w !== null)
                         <div class="col-6">
                             <div class="em-spec">
@@ -260,8 +218,6 @@
                             </div>
                         </div>
                     @endif
-
-                    {{-- MARQUE ET ETAT --}}
 
                     <div class="col-6">
 
@@ -287,11 +243,6 @@
 
             </div>
 
-
-            {{-- ==========================================
-                 CONDITIONS DE LOCATION
-            ========================================== --}}
-
             <div class="em-card">
 
                 <h2>Conditions de location</h2>
@@ -305,11 +256,6 @@
                 </div>
 
             </div>
-
-
-            {{-- ==========================================
-                 CALENDRIER DES DISPONIBILITES
-            ========================================== --}}
 
             <div class="em-card">
 
@@ -331,13 +277,11 @@
 
                     @endforeach
 
-
                     @for($i = 1; $i < $mois->dayOfWeekIso; $i++)
 
                         <div></div>
 
                     @endfor
-
 
                     @for($d = 1; $d <= $mois->daysInMonth; $d++)
 
@@ -392,10 +336,234 @@
 
             </div>
 
+        </div>
 
-            {{-- ==========================================
-                 AVIS DES CLIENTS
-            ========================================== --}}
+        <div class="ui-detail-aside">
+
+            <div class="em-card ui-detail-booking">
+
+                <h2>Réserver ce véhicule</h2>
+
+                <div class="ui-price">
+
+                    {{ number_format($annonce->prix_jour, 2, ',', ' ') }}
+
+                    MAD
+
+                    <small style="font-size:12px;font-weight:400">
+
+                        / jour
+
+                    </small>
+
+                </div>
+
+                <form
+                    method="GET"
+                    action="{{ route('reservations.create', [
+                        'idAnnonce' => $annonce->id_annonce
+                    ]) }}"
+                    class="em-field mt-3"
+                    id="form-resa"
+                    data-prix="{{ $annonce->prix_jour }}"
+                    data-livraison="{{ $annonce->prix_livraison ?? 0 }}">
+
+                    <label for="d1">
+
+                        Début
+
+                    </label>
+
+                    <input
+                        type="date"
+                        name="date_debut"
+                        id="d1"
+                        min="{{ $dateMinimum }}"
+                        max="{{ $dispoFin }}"
+                        value="{{ $dateDebutSelectionnee }}"
+                        required>
+
+                    <label for="d2">
+
+                        Fin
+
+                    </label>
+
+                    <input
+                        type="date"
+                        name="date_fin"
+                        id="d2"
+                        min="{{ $dateMinimum }}"
+                        max="{{ $dispoFin }}"
+                        value="{{ $dateFinSelectionnee }}"
+                        required>
+
+                    @if($annonce->livraison_possible)
+
+                        <div class="em-check">
+
+                            <label>
+
+                                <input
+                                    type="checkbox"
+                                    name="livraison"
+                                    id="livraison"
+                                    value="1"
+                                    @checked(request()->boolean('livraison'))>
+
+                                Livraison de l'objet
+
+                                (+ {{ number_format(
+                                    $annonce->prix_livraison ?? 0,
+                                    2,
+                                    ',',
+                                    ' '
+                                ) }} MAD)
+
+                            </label>
+
+                        </div>
+
+                    @endif
+
+                    <div
+                        id="reservation-erreur"
+                        class="alert alert-danger mt-2"
+                        role="alert"
+                        style="font-size:12px;"
+                        hidden>
+
+                    </div>
+
+                    <div class="em-total">
+
+                        <span id="nbj">
+
+                            Total (0 jour)
+
+                        </span>
+
+                        <strong id="total">
+
+                            0 MAD
+
+                        </strong>
+
+                    </div>
+
+                    @auth
+
+                        @if(Auth::user()->role === 'CLIENT')
+
+                            <button
+                                type="submit"
+                                id="btn-reserver"
+                                class="em-btn em-btn-yellow w-100">
+
+                                Réserver
+
+                            </button>
+
+                        @else
+
+                            <p class="text-muted"
+                               style="font-size:12px;">
+
+                                Seuls les clients peuvent effectuer
+                                une réservation.
+
+                            </p>
+
+                        @endif
+
+                    @else
+
+                        <button
+                            type="submit"
+                            id="btn-reserver"
+                            class="em-btn em-btn-yellow w-100">
+
+                            Réserver
+
+                        </button>
+
+                        <small class="text-muted">
+
+                            Connexion requise pour réserver.
+
+                        </small>
+
+                    @endauth
+
+                </form>
+
+            </div>
+
+            <div class="em-card">
+
+                <h2>Propriétaire</h2>
+
+                <div class="d-flex align-items-center gap-2">
+
+                    <span class="em-avatar"
+                          style="width:40px;height:40px;font-size:13px">
+
+                        {{ strtoupper(substr($proprio->prenom, 0, 1)) }}
+
+                        {{ strtoupper(substr($proprio->nom, 0, 1)) }}
+
+                    </span>
+
+                    <div>
+
+                        <strong>
+
+                            {{ $proprio->prenom }}
+
+                            {{ strtoupper(substr($proprio->nom, 0, 1)) }}.
+
+                        </strong>
+
+                        <div style="font-size:11px;color:#777">
+
+                            Membre depuis
+
+                            {{ \Carbon\Carbon::parse($proprio->date_inscription)
+                                ->locale('fr')
+                                ->translatedFormat('F Y') }}
+
+                        </div>
+
+                        <div style="font-size:12px">
+
+                            <span class="em-star">
+
+                                ★
+
+                                {{ $statsProprio->nb
+                                    ? number_format($statsProprio->note, 1)
+                                    : '-' }}
+
+                            </span>
+
+                            ({{ $statsProprio->nb }} avis)
+
+                            · {{ $objetsLoues }} objets loués
+
+                        </div>
+
+                        @auth
+                            <a href="{{ route('partenaires.show', $proprio->id_utilisateur) }}"
+                               class="btn btn-outline-dark btn-sm mt-2">
+                                Voir le profil du propriétaire
+                            </a>
+                        @endauth
+
+                    </div>
+
+                </div>
+
+            </div>
 
             <div class="em-card">
 
@@ -452,270 +620,6 @@
                 @endforelse
 
             </div>
-
-        </div>
-
-
-        {{-- ==========================================
-             COLONNE DROITE
-        ========================================== --}}
-
-        <div class="ui-detail-aside">
-
-
-            {{-- ==========================================
-                 FORMULAIRE DE RESERVATION
-            ========================================== --}}
-
-            <div class="em-card ui-detail-booking">
-
-                <h2>Réserver ce véhicule</h2>
-
-                <div class="ui-price">
-
-                    {{ number_format($annonce->prix_jour, 2, ',', ' ') }}
-
-                    MAD
-
-                    <small style="font-size:12px;font-weight:400">
-
-                        / jour
-
-                    </small>
-
-                </div>
-
-
-                <form
-                    method="GET"
-                    action="{{ route('reservations.create', [
-                        'idAnnonce' => $annonce->id_annonce
-                    ]) }}"
-                    class="em-field mt-3"
-                    id="form-resa"
-                    data-prix="{{ $annonce->prix_jour }}"
-                    data-livraison="{{ $annonce->prix_livraison ?? 0 }}">
-
-
-                    {{-- DATE DE DEBUT --}}
-
-                    <label for="d1">
-
-                        Début
-
-                    </label>
-
-                    <input
-                        type="date"
-                        name="date_debut"
-                        id="d1"
-                        min="{{ $dateMinimum }}"
-                        max="{{ $dispoFin }}"
-                        value="{{ $dateDebutSelectionnee }}"
-                        required>
-
-
-                    {{-- DATE DE FIN --}}
-
-                    <label for="d2">
-
-                        Fin
-
-                    </label>
-
-                    <input
-                        type="date"
-                        name="date_fin"
-                        id="d2"
-                        min="{{ $dateMinimum }}"
-                        max="{{ $dispoFin }}"
-                        value="{{ $dateFinSelectionnee }}"
-                        required>
-
-
-                    {{-- LIVRAISON --}}
-
-                    @if($annonce->livraison_possible)
-
-                        <div class="em-check">
-
-                            <label>
-
-                                <input
-                                    type="checkbox"
-                                    name="livraison"
-                                    id="livraison"
-                                    value="1"
-                                    @checked(request()->boolean('livraison'))>
-
-                                Livraison de l'objet
-
-                                (+ {{ number_format(
-                                    $annonce->prix_livraison ?? 0,
-                                    2,
-                                    ',',
-                                    ' '
-                                ) }} MAD)
-
-                            </label>
-
-                        </div>
-
-                    @endif
-
-
-                    {{-- MESSAGE D'ERREUR --}}
-
-                    <div
-                        id="reservation-erreur"
-                        class="alert alert-danger mt-2"
-                        role="alert"
-                        style="font-size:12px;"
-                        hidden>
-
-                    </div>
-
-
-                    {{-- TOTAL --}}
-
-                    <div class="em-total">
-
-                        <span id="nbj">
-
-                            Total (0 jour)
-
-                        </span>
-
-                        <strong id="total">
-
-                            0 MAD
-
-                        </strong>
-
-                    </div>
-
-
-                    {{-- UTILISATEUR CONNECTE --}}
-
-                    @auth
-
-                        @if(Auth::user()->role === 'CLIENT')
-
-                            <button
-                                type="submit"
-                                id="btn-reserver"
-                                class="em-btn em-btn-yellow w-100">
-
-                                Réserver
-
-                            </button>
-
-                        @else
-
-                            <p class="text-muted"
-                               style="font-size:12px;">
-
-                                Seuls les clients peuvent effectuer
-                                une réservation.
-
-                            </p>
-
-                        @endif
-
-
-                    {{-- VISITEUR NON CONNECTE --}}
-
-                    @else
-
-                        <button
-                            type="submit"
-                            id="btn-reserver"
-                            class="em-btn em-btn-yellow w-100">
-
-                            Réserver
-
-                        </button>
-
-                        <small class="text-muted">
-
-                            Connexion requise pour réserver.
-
-                        </small>
-
-                    @endauth
-
-                </form>
-
-            </div>
-
-
-            {{-- ==========================================
-                 INFORMATIONS DU PROPRIETAIRE
-            ========================================== --}}
-
-            <div class="em-card">
-
-                <h2>Propriétaire</h2>
-
-                <div class="d-flex align-items-center gap-2">
-
-                    <span class="em-avatar"
-                          style="width:40px;height:40px;font-size:13px">
-
-                        {{ strtoupper(substr($proprio->prenom, 0, 1)) }}
-
-                        {{ strtoupper(substr($proprio->nom, 0, 1)) }}
-
-                    </span>
-
-                    <div>
-
-                        <strong>
-
-                            {{ $proprio->prenom }}
-
-                            {{ strtoupper(substr($proprio->nom, 0, 1)) }}.
-
-                        </strong>
-
-                        <div style="font-size:11px;color:#777">
-
-                            Membre depuis
-
-                            {{ \Carbon\Carbon::parse($proprio->date_inscription)
-                                ->locale('fr')
-                                ->translatedFormat('F Y') }}
-
-                        </div>
-
-                        <div style="font-size:12px">
-
-                            <span class="em-star">
-
-                                ★
-
-                                {{ $statsProprio->nb
-                                    ? number_format($statsProprio->note, 1)
-                                    : '-' }}
-
-                            </span>
-
-                            ({{ $statsProprio->nb }} avis)
-
-                            · {{ $objetsLoues }} objets loués
-
-                        </div>
-
-                    </div>
-
-                </div>
-
-            </div>
-
-
-            {{-- ==========================================
-                 OBJETS SIMILAIRES
-            ========================================== --}}
 
             <div class="em-card">
 
@@ -793,20 +697,14 @@
 
     </div>
 
-</div> {{-- /ui-detail-page --}}
+</div>
 @endsection
-
-
-{{-- ==========================================
-     JAVASCRIPT
-========================================== --}}
 
 @push('scripts')
 
 <script>
 
 document.addEventListener('DOMContentLoaded', function () {
-
 
     const form = document.getElementById('form-resa');
 
@@ -830,12 +728,10 @@ document.addEventListener('DOMContentLoaded', function () {
     const joursReserves =
         {{ \Illuminate\Support\Js::from($joursReserves) }};
 
-
     if (!form || !d1 || !d2) {
 
         return;
     }
-
 
     const dateMinimum = d1.min;
 
@@ -845,11 +741,6 @@ document.addEventListener('DOMContentLoaded', function () {
 
     const fraisLivraison = Number(form.dataset.livraison) || 0;
 
-
-    /* ==========================================
-       AFFICHAGE DES ERREURS
-    ========================================== */
-
     function afficherErreur(message) {
 
         erreur.textContent = message;
@@ -857,11 +748,6 @@ document.addEventListener('DOMContentLoaded', function () {
         erreur.hidden = !message;
 
     }
-
-
-    /* ==========================================
-       VERIFICATION DES DATES
-    ========================================== */
 
     function verifierDates() {
 
@@ -898,13 +784,11 @@ document.addEventListener('DOMContentLoaded', function () {
             return false;
         }
 
-
         const periodeReservee = joursReserves.some(function (date) {
 
             return date >= d1.value && date <= d2.value;
 
         });
-
 
         if (periodeReservee) {
 
@@ -915,17 +799,11 @@ document.addEventListener('DOMContentLoaded', function () {
             return false;
         }
 
-
         afficherErreur('');
 
         return true;
 
     }
-
-
-    /* ==========================================
-       CALCUL DU PRIX TOTAL
-    ========================================== */
 
     function maj() {
 
@@ -935,11 +813,9 @@ document.addEventListener('DOMContentLoaded', function () {
             ? (d1.value > dateMinimum ? d1.value : dateMinimum)
             : dateMinimum;
 
-
         const datesValides = verifierDates();
 
         let jours = 0;
-
 
         if (datesValides) {
 
@@ -957,16 +833,13 @@ document.addEventListener('DOMContentLoaded', function () {
 
         }
 
-
         const livraison =
             liv && liv.checked && jours > 0
                 ? fraisLivraison
                 : 0;
 
-
         const montantTotal =
             jours * prix + livraison;
-
 
         nbj.textContent =
             'Total (' +
@@ -974,7 +847,6 @@ document.addEventListener('DOMContentLoaded', function () {
             ' jour' +
             (jours > 1 ? 's' : '') +
             ')';
-
 
         totalElement.textContent =
             montantTotal.toLocaleString('fr-FR', {
@@ -984,9 +856,6 @@ document.addEventListener('DOMContentLoaded', function () {
                 maximumFractionDigits: 2
 
             }) + ' MAD';
-
-
-        /* METTRE A JOUR LE CALENDRIER */
 
         joursCalendrier.forEach(function (caseJour) {
 
@@ -1005,9 +874,6 @@ document.addEventListener('DOMContentLoaded', function () {
 
         });
 
-
-        /* ACTIVER OU DESACTIVER LE BOUTON */
-
         if (boutonReserver) {
 
             boutonReserver.disabled = !datesValides;
@@ -1022,29 +888,16 @@ document.addEventListener('DOMContentLoaded', function () {
 
     }
 
-
-    /* ==========================================
-       SELECTION DIRECTE DANS LE CALENDRIER
-    ========================================== */
-
     joursCalendrier.forEach(function (caseJour) {
 
         caseJour.addEventListener('click', function () {
-
 
             if (caseJour.classList.contains('off')) {
 
                 return;
             }
 
-
             const date = caseJour.dataset.date;
-
-
-            /*
-             * Premier clic :
-             * définir la date de début.
-             */
 
             if (!d1.value || d2.value) {
 
@@ -1053,12 +906,6 @@ document.addEventListener('DOMContentLoaded', function () {
                 d2.value = '';
 
             }
-
-
-            /*
-             * Deuxième clic :
-             * définir la date de fin.
-             */
 
             else {
 
@@ -1076,17 +923,11 @@ document.addEventListener('DOMContentLoaded', function () {
 
             }
 
-
             maj();
 
         });
 
     });
-
-
-    /* ==========================================
-       EVENEMENTS DES CHAMPS
-    ========================================== */
 
     d1.addEventListener('change', function () {
 
@@ -1100,20 +941,13 @@ document.addEventListener('DOMContentLoaded', function () {
 
     });
 
-
     d2.addEventListener('change', maj);
-
 
     if (liv) {
 
         liv.addEventListener('change', maj);
 
     }
-
-
-    /* ==========================================
-       VERIFICATION AVANT TRANSMISSION
-    ========================================== */
 
     form.addEventListener('submit', function (event) {
 
@@ -1133,14 +967,8 @@ document.addEventListener('DOMContentLoaded', function () {
 
     });
 
-
-    /* ==========================================
-       GALERIE INTERACTIVE
-    ========================================== */
-
     const photoPrincipale =
         document.getElementById('photo-principale');
-
 
     document.querySelectorAll('.photo-secondaire')
 
@@ -1162,11 +990,6 @@ document.addEventListener('DOMContentLoaded', function () {
 
         });
 
-
-    /* ==========================================
-       CALCUL INITIAL
-    ========================================== */
-
     maj();
 
 });
@@ -1177,8 +1000,6 @@ document.addEventListener('DOMContentLoaded', function () {
 @push('styles')
 
 <style>
-
-    /* Galerie principale */
 
     .em-photo {
         background: #ffffff !important;
@@ -1193,8 +1014,6 @@ document.addEventListener('DOMContentLoaded', function () {
         background: #ffffff !important;
     }
 
-    /* Photos secondaires */
-
     .em-thumbs .em-photo {
         height: 100px;
         background: #ffffff !important;
@@ -1208,8 +1027,6 @@ document.addEventListener('DOMContentLoaded', function () {
         object-fit: contain !important;
         cursor: pointer;
     }
-
-    /* Objets similaires */
 
     .em-similar .em-photo {
         background: #ffffff !important;

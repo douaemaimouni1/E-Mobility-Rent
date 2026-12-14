@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\UtilisateurController;
 use App\Http\Controllers\Admin\CategorieController;
 use App\Http\Controllers\DemandeReservationController;
 use App\Http\Controllers\AvisController;
+use App\Http\Controllers\PartenaireController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\TwoFactorController;
 use App\Http\Controllers\ClientController;
@@ -27,7 +28,6 @@ Route::post('/connexion', [AuthController::class, 'login']);
 
 Route::post('/deconnexion', [AuthController::class, 'logout'])->name('logout');
 
-// Espace partenaire : gestion des annonces
 Route::middleware(['auth', 'role:PARTENAIRE'])
     ->prefix('partenaire')
     ->name('partenaire.')
@@ -67,16 +67,13 @@ Route::middleware(['auth', 'role:PARTENAIRE'])
             ->name('annonces.premium');
     });
 
-// Affichage d'une annonce
 Route::get('/annonces/{id}', [AnnonceController::class, 'show'])
     ->whereNumber('id')
     ->name('annonces.show');
 
-// Recherche
 Route::get('/recherche', [SearchController::class, 'index'])
     ->name('recherche.index');
 
-// Réservations client
 Route::get('/annonces/{idAnnonce}/reserver', [ReservationController::class, 'create'])
     ->whereNumber('idAnnonce')
     ->middleware(['auth', 'role:CLIENT'])
@@ -100,7 +97,6 @@ Route::post('/reservations/{id}/annuler', [ReservationController::class, 'annule
     ->middleware('auth')
     ->name('reservations.annuler');
 
-// Profil utilisateur
 Route::middleware('auth')->group(function () {
     Route::get('/profil', [ProfilController::class, 'show'])->name('profil.show');
     Route::get('/profil/modifier', [ProfilController::class, 'edit'])->name('profil.edit');
@@ -108,19 +104,21 @@ Route::middleware('auth')->group(function () {
     Route::put('/profil/mot-de-passe', [ProfilController::class, 'updatePassword'])->name('profil.password');
 });
 
-// Consultation des clients
+Route::get('/partenaires/{id}', [PartenaireController::class, 'show'])
+    ->whereNumber('id')
+    ->middleware('auth')
+    ->name('partenaires.show');
+
 Route::middleware('role:PARTENAIRE,ADMIN')->group(function () {
     Route::get('/clients/{id}', [ClientController::class, 'show'])
         ->whereNumber('id')
         ->name('clients.show');
 });
 
-// Vérification à deux facteurs
 Route::get('/verification', [TwoFactorController::class, 'show'])->name('2fa.show');
 Route::post('/verification', [TwoFactorController::class, 'verify'])->name('2fa.verify');
 Route::post('/verification/renvoyer', [TwoFactorController::class, 'renvoyer'])->name('2fa.resend');
 
-// Administration
 Route::middleware('role:ADMIN')->prefix('admin')->group(function () {
 
     Route::get('/categories', [CategorieController::class, 'index'])
@@ -141,7 +139,6 @@ Route::middleware('role:ADMIN')->prefix('admin')->group(function () {
         ->name('admin.dashboard');
 });
 
-// Gestion des utilisateurs
 Route::middleware('role:ADMIN')->group(function () {
     Route::get('/utilisateurs', [UtilisateurController::class, 'index'])
         ->name('admin.utilisateurs.index');
@@ -155,7 +152,6 @@ Route::middleware('role:ADMIN')->group(function () {
         ->name('admin.utilisateurs.destroy');
 });
 
-// Évaluations et notifications
 Route::middleware('auth')->group(function () {
 
     Route::get('/evaluations', [AvisController::class, 'index'])
@@ -186,7 +182,6 @@ Route::middleware('auth')->group(function () {
         ->name('notifications.lire');
 });
 
-// Demandes de réservation du partenaire
 Route::middleware(['auth', 'role:PARTENAIRE'])
     ->prefix('partenaire')
     ->name('partenaire.')
