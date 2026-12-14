@@ -1081,3 +1081,464 @@ body.ui-site {
     }
 
 }
+/* ======================================================
+   E-MOBILITY RENT
+   PHOTOS REELLES - CATEGORIES ET PREMIUM
+====================================================== */
+
+
+/* ======================================================
+   1. GRILLE DES CATEGORIES
+====================================================== */
+
+.ui-home .ui-category-grid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 18px;
+    align-items: stretch;
+}
+
+
+/* CARTES DES CATEGORIES */
+
+.ui-home .ui-category {
+
+    display: flex;
+
+    flex-direction: column;
+
+    align-items: center;
+
+    justify-content: flex-start;
+
+    gap: 12px;
+
+    min-width: 0;
+
+    min-height: 205px;
+
+    height: 100%;
+
+    padding: 18px 12px;
+
+    background: #FFFFFF;
+
+    border: 1px solid #E7E3DE;
+
+    border-radius: 16px;
+
+    text-align: center;
+
+    text-decoration: none;
+
+    color: #171717;
+
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.04);
+
+    transition:
+        transform 0.25s ease,
+        border-color 0.25s ease,
+        box-shadow 0.25s ease;
+}
+
+
+/* EFFET AU SURVOL */
+
+.ui-home .ui-category:hover {
+
+    transform: translateY(-5px);
+
+    border-color: #F58220;
+
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.09);
+
+    color: #171717;
+}
+
+
+/* ======================================================
+   2. PHOTOS DES CATEGORIES
+====================================================== */
+
+.ui-category-photo {
+
+    width: 100%;
+
+    height: 125px;
+
+    display: flex;
+
+    align-items: center;
+
+    justify-content: center;
+
+    background: #FFFFFF;
+
+    overflow: hidden;
+
+    border-radius: 10px;
+}
+
+.ui-home .ui-category-photo img {
+
+    display: block;
+
+    width: 100%;
+
+    max-width: 160px;
+
+    height: 100%;
+
+    margin: 0;
+
+    object-fit: contain;
+
+    object-position: center;
+
+    background: #FFFFFF;
+
+    transition: transform 0.25s ease;
+}
+
+.ui-home .ui-category:hover .ui-category-photo img {
+
+    transform: scale(1.05);
+}
+
+
+/* NOM DE LA CATEGORIE */
+
+.ui-category-name {
+
+    display: flex;
+
+    align-items: center;
+
+    justify-content: center;
+
+    min-height: 44px;
+
+    font-size: 15px;
+
+    font-weight: 750;
+
+    line-height: 1.4;
+
+    text-align: center;
+
+    overflow-wrap: anywhere;
+}
+
+
+/* SI UNE IMAGE N'EXISTE PAS */
+
+.ui-image-unavailable {
+
+    font-size: 12px;
+
+    color: #888888;
+
+    text-align: center;
+}
+
+
+/* ======================================================
+   3. SECTION PREMIUM
+====================================================== */
+
+.ui-home .ui-premium-promo {
+
+    display: grid;
+
+    grid-template-columns:
+        minmax(0, 1fr)
+        minmax(0, 2fr);
+
+    align-items: center;
+
+    gap: 25px;
+
+    padding: 30px;
+
+    margin: 35px 0 40px;
+
+    background: linear-gradient(
+        120deg,
+        #FFF7EF,
+        #F4F1ED
+    );
+
+    border: 1px solid #EAE2D8;
+
+    border-radius: 20px;
+}
+
+
+/* GRILLE DES CARTES PREMIUM */
+
+.ui-home .ui-premium-features {
+
+    display: grid;
+
+    grid-template-columns:
+        repeat(3, minmax(0, 1fr));
+
+    gap: 18px;
+
+    align-items: stretch;
+}
+
+
+/* CARTES PREMIUM */
+
+.ui-home .ui-premium-feature {
+
+    display: flex;
+
+    flex-direction: column;
+
+    align-items: stretch;
+
+    justify-content: flex-start;
+
+    min-width: 0;
+
+    height: 100%;
+
+    min-height: 0;
+
+    padding: 0;
+
+    gap: 0;
+
+    background: #FFFFFF;
+
+    border: 1px solid #E7E3DE;
+
+    border-radius: 16px;
+
+    overflow: hidden;
+
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.05);
+
+    transition:
+        transform 0.25s ease,
+        box-shadow 0.25s ease;
+}
+
+
+/* EFFET AU SURVOL */
+
+.ui-home .ui-premium-feature:hover {
+
+    transform: translateY(-5px);
+
+    box-shadow: 0 12px 25px rgba(0, 0, 0, 0.10);
+}
+
+
+/* ======================================================
+   4. PHOTOS PREMIUM
+====================================================== */
+
+.ui-premium-photo {
+
+    width: 100%;
+
+    height: 165px;
+
+    flex-shrink: 0;
+
+    background: #F5F5F5;
+
+    overflow: hidden;
+}
+
+.ui-premium-photo img {
+
+    display: block;
+
+    width: 100%;
+
+    height: 100%;
+
+    object-fit: cover;
+
+    object-position: center;
+
+    transition: transform 0.3s ease;
+}
+
+.ui-premium-feature:hover .ui-premium-photo img {
+
+    transform: scale(1.06);
+}
+
+
+/* ======================================================
+   5. DESCRIPTION PREMIUM
+====================================================== */
+
+.ui-premium-description {
+
+    display: flex;
+
+    flex: 1;
+
+    flex-direction: column;
+
+    justify-content: center;
+
+    padding: 20px 15px;
+
+    text-align: center;
+}
+
+.ui-home .ui-premium-description h3 {
+
+    color: #171717;
+
+    font-size: 17px;
+
+    font-weight: 800;
+
+    line-height: 1.3;
+
+    margin: 0 0 9px;
+}
+
+.ui-home .ui-premium-description p {
+
+    color: #777777;
+
+    font-size: 13px;
+
+    line-height: 1.6;
+
+    margin: 0;
+}
+
+
+/* ======================================================
+   6. RESPONSIVE DESIGN
+====================================================== */
+
+@media (max-width: 1200px) {
+
+    .ui-home .ui-category-grid {
+
+        grid-template-columns:
+            repeat(4, minmax(0, 1fr));
+    }
+
+    .ui-home .ui-premium-promo {
+
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+}
+
+
+@media (max-width: 992px) {
+
+    .ui-home .ui-category-grid {
+
+        grid-template-columns:
+            repeat(3, minmax(0, 1fr));
+    }
+
+    .ui-premium-photo {
+
+        height: 145px;
+    }
+
+}
+
+
+@media (max-width: 768px) {
+
+    .ui-home .ui-category-grid {
+
+        grid-template-columns:
+            repeat(2, minmax(0, 1fr));
+
+        gap: 12px;
+    }
+
+    .ui-home .ui-premium-features {
+
+        grid-template-columns:
+            repeat(2, minmax(0, 1fr));
+    }
+
+    .ui-home .ui-category {
+
+        min-height: 170px;
+    }
+
+    .ui-category-photo {
+
+        height: 105px;
+    }
+
+    .ui-category-name {
+
+        font-size: 13px;
+    }
+
+}
+
+
+@media (max-width: 576px) {
+
+    .ui-home .ui-premium-features {
+
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .ui-home .ui-premium-promo {
+
+        padding: 18px;
+    }
+
+    .ui-premium-photo {
+
+        height: 200px;
+    }
+
+    .ui-home .ui-category {
+
+        padding: 12px;
+
+        min-height: 155px;
+    }
+
+    .ui-category-photo {
+
+        height: 90px;
+    }
+
+}
+
+
+/* ACCESSIBILITE */
+
+@media (prefers-reduced-motion: reduce) {
+
+    .ui-home .ui-category,
+    .ui-home .ui-premium-feature,
+    .ui-category-photo img,
+    .ui-premium-photo img {
+
+        transition: none;
+    }
+
+    .ui-home .ui-category:hover,
+    .ui-home .ui-premium-feature:hover,
+    .ui-home .ui-category:hover img,
+    .ui-premium-feature:hover img {
+
+        transform: none;
+    }
+
+}
