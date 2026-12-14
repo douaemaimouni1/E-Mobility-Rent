@@ -281,7 +281,7 @@ Toute modification passe par une **Pull Request** vers `develop`.
 | Ismail EDDAMOUN | Responsable Back-end |
 | Aymen OUGGOURNI | Responsable Tests et sécurité |
 
-**Encadrant :** [Nom de l'encadrant]
+**Encadrant :** PR.Mohammed AL ACHHAB
 
 ---
 
