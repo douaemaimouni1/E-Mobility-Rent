@@ -76,7 +76,7 @@ class ProfilController extends Controller
         $data = $request->validate([
             'nom'       => 'required|string|max:100',
             'prenom'    => 'required|string|max:100',
-            'email'     => 'required|email|max:150|unique:utilisateur,email,' . $u->id_utilisateur . ',id_utilisateur',
+            'email' => 'required|email:rfc,dns|max:150|unique:utilisateur,email,' . $utilisateur->id_utilisateur . ',id_utilisateur',
             'telephone' => 'nullable|string|max:20',
             'ville'     => 'nullable|string|max:100',
             'adresse'   => 'nullable|string|max:255',
