@@ -1,3 +1,4 @@
+
 @extends('layouts.app')
 @section('title', 'Mettre mon annonce en Premium')
 
@@ -54,11 +55,19 @@
         ?? $annonce->objet->photos->first();
 
     $photoUrl = null;
+
     if ($photo && $photo->chemin_photo) {
-        $chemin = ltrim($photo->chemin_photo, '/');
-        $photoUrl = \Illuminate\Support\Str::startsWith($chemin, ['images/', 'storage/'])
-            ? asset($chemin)
-            : asset('storage/' . $chemin);
+        $chemin = $photo->chemin_photo;
+
+        if (\Illuminate\Support\Str::startsWith($chemin, ['http://', 'https://'])) {
+            $photoUrl = $chemin;
+        } else {
+            $chemin = ltrim($chemin, '/');
+
+            $photoUrl = \Illuminate\Support\Str::startsWith($chemin, ['images/', 'storage/'])
+                ? asset($chemin)
+                : asset('storage/' . $chemin);
+        }
     }
 
     $libelles = [7 => '7 jours', 15 => '15 jours', 30 => '1 mois'];
@@ -88,7 +97,6 @@
 <form action="{{ route('partenaire.annonces.premium', $annonce->id_annonce) }}" method="POST">
     @csrf
 
-    {{-- Annonce sélectionnée --}}
     <div class="em-card mb-3">
         <h6 class="fw-bold mb-3">Annonce sélectionnée</h6>
         <div class="em-premium-annonce">
@@ -110,7 +118,6 @@
         </div>
     </div>
 
-    {{-- Avantages --}}
     <div class="em-card mb-3">
         <h6 class="fw-bold mb-3">Avantages Premium</h6>
         <div class="em-premium-avantages">
@@ -121,7 +128,6 @@
         </div>
     </div>
 
-    {{-- Choix de la durée --}}
     <div class="em-card mb-3">
         <h6 class="fw-bold mb-3">Choisissez votre durée Premium</h6>
         <div class="em-premium-durees">
@@ -141,7 +147,6 @@
         </div>
     </div>
 
-    {{-- Récapitulatif --}}
     <div class="em-card mb-3">
         <h6 class="fw-bold mb-3">Récapitulatif de l'option Premium</h6>
         <div class="em-premium-recap">
@@ -163,7 +168,6 @@
 
 @push('scripts')
 <script>
-    // Met à jour le récapitulatif quand on change de durée
     const libelles = { 7: '7 jours', 15: '15 jours', 30: '1 mois' };
 
     document.querySelectorAll('input[name="duree_jours"]').forEach(function (radio) {
@@ -171,6 +175,7 @@
             document.querySelectorAll('.em-premium-duree').forEach(function (carte) {
                 carte.classList.remove('choisie');
             });
+
             radio.closest('.em-premium-duree').classList.add('choisie');
 
             const jours = parseInt(radio.value, 10);

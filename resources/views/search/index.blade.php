@@ -1018,31 +1018,27 @@
                             )
                         );
 
-                        $cheminPhoto = $annonce->objet
-                            ?->photoPrincipale
-                            ?->chemin_photo;
+                      
+$cheminPhoto = $annonce->objet
+    ?->photoPrincipale
+    ?->chemin_photo;
 
-                        $photoUrl = null;
+$photoUrl = null;
 
-                        if ($cheminPhoto) {
+if ($cheminPhoto) {
+    if (\Illuminate\Support\Str::startsWith($cheminPhoto, ['http://', 'https://'])) {
+        $photoUrl = $cheminPhoto;
+    } else {
+        $cheminPhoto = ltrim($cheminPhoto, '/');
 
-                            $cheminPhoto = ltrim($cheminPhoto, '/');
-
-                            if (\Illuminate\Support\Str::startsWith(
-                                $cheminPhoto,
-                                'annonces/'
-                            )) {
-
-                                $photoUrl = asset(
-                                    'storage/' . $cheminPhoto
-                                );
-
-                            } else {
-
-                                $photoUrl = asset($cheminPhoto);
-
-                            }
-                        }
+        $photoUrl = \Illuminate\Support\Str::startsWith(
+            $cheminPhoto,
+            ['images/', 'storage/']
+        )
+            ? asset($cheminPhoto)
+            : asset('storage/' . $cheminPhoto);
+    }
+}
 
                     @endphp
 

@@ -5,13 +5,13 @@ namespace App\Http\Controllers;
 use App\Models\Annonce;
 use App\Models\Categorie;
 use App\Models\Premium;
+use App\Models\Reservation;
+use App\Models\Utilisateur;
+use App\Services\NotificationService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use App\Models\Reservation;
-use App\Models\Utilisateur;
-use App\Services\NotificationService;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
@@ -19,7 +19,6 @@ use Illuminate\Validation\Rule;
 
 class AnnonceController extends Controller
 {
-
     public const TARIFS_PREMIUM = [
         7  => 50,
         15 => 90,
@@ -49,8 +48,11 @@ class AnnonceController extends Controller
     {
         $categorie = Categorie::find($request->id_categorie);
 
-        if ($categorie && in_array($request->type_objet, ['VEHICULE', 'EQUIPEMENT'], true)
-            && self::typeDeCategorie($categorie->nom) !== $request->type_objet) {
+        if (
+            $categorie &&
+            in_array($request->type_objet, ['VEHICULE', 'EQUIPEMENT'], true) &&
+            self::typeDeCategorie($categorie->nom) !== $request->type_objet
+        ) {
             $validator->errors()->add(
                 'id_categorie',
                 $request->type_objet === 'VEHICULE'
@@ -144,11 +146,18 @@ class AnnonceController extends Controller
         $validated = $validator->validate();
         $partenaire = $request->user();
         $livraisonPossible = $request->boolean('livraison_possible');
+
+        // Contient les public_id Cloudinary des images envoyées.
         $photosEnregistrees = [];
 
         try {
-            $idAnnonce = DB::transaction(function () use ($validated, $request, $partenaire, $livraisonPossible, &$photosEnregistrees) {
-
+            $idAnnonce = DB::transaction(function () use (
+                $validated,
+                $request,
+                $partenaire,
+                $livraisonPossible,
+                &$photosEnregistrees
+            ) {
                 $idObjet = DB::table('objet')->insertGetId([
                     'id_proprietaire' => $partenaire->id_utilisateur,
                     'id_categorie' => $validated['id_categorie'],
@@ -205,21 +214,17 @@ class AnnonceController extends Controller
                     ]);
                 }
 
+                // Upload des photos vers Cloudinary.
                 if ($request->hasFile('photos')) {
                     foreach ($request->file('photos') as $index => $photo) {
-                        $chemin = $photo->store('annonces', 'public');
+                        $image = $this->uploadPhotoCloudinary($photo);
 
-                        if ($chemin === false) {
-                            throw new \RuntimeException(
-                                'Impossible d’enregistrer une photo.'
-                            );
-                        }
-
-                        $photosEnregistrees[] = $chemin;
+                        $photosEnregistrees[] = $image['public_id'];
 
                         DB::table('photo')->insert([
                             'id_objet' => $idObjet,
-                            'chemin_photo' => $chemin,
+                            'chemin_photo' => $image['url'],
+                            'cloudinary_public_id' => $image['public_id'],
                             'est_principale' => ($index === 0),
                         ]);
                     }
@@ -227,11 +232,8 @@ class AnnonceController extends Controller
 
                 return $idAnnonce;
             });
-
         } catch (\Throwable $e) {
-            if (!empty($photosEnregistrees)) {
-                Storage::disk('public')->delete($photosEnregistrees);
-            }
+            $this->nettoyerPhotosCloudinary($photosEnregistrees);
 
             throw $e;
         }
@@ -245,9 +247,12 @@ class AnnonceController extends Controller
 
         return redirect()
             ->route('annonces.show', ['id' => $idAnnonce])
-            ->with('success', !empty($validated['duree_premium'])
-                ? 'Votre annonce a été publiée avec succès. Elle est premium pour ' . $validated['duree_premium'] . ' jours.'
-                : 'Votre annonce a été publiée avec succès.');
+            ->with(
+                'success',
+                !empty($validated['duree_premium'])
+                    ? 'Votre annonce a été publiée avec succès. Elle est premium pour ' . $validated['duree_premium'] . ' jours.'
+                    : 'Votre annonce a été publiée avec succès.'
+            );
     }
 
     public function edit($id)
@@ -365,10 +370,12 @@ class AnnonceController extends Controller
             $validated['supprimer_photos'] ?? []
         );
 
+        // Récupérer toutes les informations des photos à supprimer.
         $photosASupprimer = DB::table('photo')
             ->where('id_objet', $idObjet)
             ->whereIn('id_photo', $idsPhotosASupprimer)
-            ->pluck('chemin_photo', 'id_photo');
+            ->get()
+            ->keyBy('id_photo');
 
         if ($photosASupprimer->count() !== count($idsPhotosASupprimer)) {
             abort(422, 'Une photo sélectionnée ne correspond pas à cette annonce.');
@@ -409,8 +416,16 @@ class AnnonceController extends Controller
         $photosEnregistrees = [];
 
         try {
-            DB::transaction(function () use ($annonce, $idObjet, $validated, $request, $livraisonPossible, $idsPhotosASupprimer, $photoPrincipaleId, &$photosEnregistrees) {
-
+            DB::transaction(function () use (
+                $annonce,
+                $idObjet,
+                $validated,
+                $request,
+                $livraisonPossible,
+                $idsPhotosASupprimer,
+                $photoPrincipaleId,
+                &$photosEnregistrees
+            ) {
                 DB::table('objet')->where('id_objet', $idObjet)->update([
                     'id_categorie' => $validated['id_categorie'],
                     'nom' => $validated['nom'],
@@ -493,17 +508,12 @@ class AnnonceController extends Controller
                     }
                 }
 
+                // Ajouter les nouvelles photos sur Cloudinary.
                 if ($request->hasFile('photos')) {
                     foreach ($request->file('photos') as $photo) {
-                        $chemin = $photo->store('annonces', 'public');
+                        $image = $this->uploadPhotoCloudinary($photo);
 
-                        if ($chemin === false) {
-                            throw new \RuntimeException(
-                                'Impossible d’enregistrer une photo.'
-                            );
-                        }
-
-                        $photosEnregistrees[] = $chemin;
+                        $photosEnregistrees[] = $image['public_id'];
 
                         $principaleExiste = DB::table('photo')
                             ->where('id_objet', $idObjet)
@@ -512,31 +522,42 @@ class AnnonceController extends Controller
 
                         DB::table('photo')->insert([
                             'id_objet' => $idObjet,
-                            'chemin_photo' => $chemin,
+                            'chemin_photo' => $image['url'],
+                            'cloudinary_public_id' => $image['public_id'],
                             'est_principale' => !$principaleExiste,
                         ]);
                     }
                 }
             });
-
         } catch (\Throwable $e) {
-            if (!empty($photosEnregistrees)) {
-                Storage::disk('public')->delete($photosEnregistrees);
-            }
+            $this->nettoyerPhotosCloudinary($photosEnregistrees);
 
             throw $e;
         }
 
-        if ($photosASupprimer->isNotEmpty()) {
-            Storage::disk('public')->delete(
-                $photosASupprimer->values()->all()
-            );
+        // Supprimer les anciennes photos après la réussite de la transaction.
+        foreach ($photosASupprimer as $photoSupprimee) {
+            try {
+                if (!empty($photoSupprimee->cloudinary_public_id)) {
+                    $this->deletePhotoCloudinary(
+                        $photoSupprimee->cloudinary_public_id
+                    );
+                } elseif (!empty($photoSupprimee->chemin_photo)) {
+                    Storage::disk('public')->delete(
+                        $photoSupprimee->chemin_photo
+                    );
+                }
+            } catch (\Throwable $e) {
+                Log::error(
+                    'Erreur suppression ancienne photo : ' . $e->getMessage()
+                );
+            }
         }
 
         $this->notifierClients(
             (int) $annonce->id_annonce,
             'Annonce modifiée',
-            'L\'annonce « ' . $validated['titre'] . ' » a été modifiée.',
+            'L’annonce « ' . $validated['titre'] . ' » a été modifiée.',
             (int) auth()->user()->id_utilisateur
         );
 
@@ -561,7 +582,8 @@ class AnnonceController extends Controller
         $annonce->save();
 
         return redirect()
-        ->route('partenaire.annonces.index')            ->with('success', 'Votre annonce a été archivée avec succès.');
+            ->route('partenaire.annonces.index')
+            ->with('success', 'Votre annonce a été archivée avec succès.');
     }
 
     public function mesAnnonces()
@@ -657,7 +679,7 @@ class AnnonceController extends Controller
 
         return redirect()
             ->route('partenaire.annonces.index')
-            ->with('success', 'Votre annonce est premium jusqu\'au ' . $fin->format('d/m/Y') . '.');
+            ->with('success', 'Votre annonce est premium jusqu’au ' . $fin->format('d/m/Y') . '.');
     }
 
     public function show($id)
@@ -677,7 +699,10 @@ class AnnonceController extends Controller
             $autorise = $u && (
                 $u->role === 'ADMIN'
                 || (int) $u->id_utilisateur === (int) $annonce->objet->id_proprietaire
-                || $annonce->reservations()->bloquante()->where('id_client', $u->id_utilisateur)->exists()
+                || $annonce->reservations()
+                    ->bloquante()
+                    ->where('id_client', $u->id_utilisateur)
+                    ->exists()
             );
 
             abort_unless($autorise, 404);
@@ -722,6 +747,7 @@ class AnnonceController extends Controller
             ->get();
 
         $joursReserves = [];
+
         $reservations = $annonce->reservations()
             ->whereIn('statut', ['CONFIRMEE', 'EN_COURS'])
             ->get();
@@ -764,8 +790,12 @@ class AnnonceController extends Controller
         ));
     }
 
-    private function notifierClients(int $idAnnonce, string $titre, string $contenu, int $exclureId): void
-    {
+    private function notifierClients(
+        int $idAnnonce,
+        string $titre,
+        string $contenu,
+        int $exclureId
+    ): void {
         try {
             $ids = Utilisateur::where('role', 'CLIENT')
                 ->where('compte_actif', true)
@@ -780,6 +810,58 @@ class AnnonceController extends Controller
             }
         } catch (\Throwable $e) {
             Log::error('Notifications annonce non créées : ' . $e->getMessage());
+        }
+    }
+
+    /**
+     * Envoyer une photo vers Cloudinary.
+     */
+    private function uploadPhotoCloudinary($photo): array
+    {
+        $result = (new \Cloudinary\Cloudinary())
+            ->uploadApi()
+            ->upload($photo->getRealPath(), [
+                'folder' => 'e-mobility/annonces',
+                'resource_type' => 'image',
+            ]);
+
+        return [
+            'url' => $result['secure_url'],
+            'public_id' => $result['public_id'],
+        ];
+    }
+
+    /**
+     * Supprimer une photo de Cloudinary.
+     */
+    private function deletePhotoCloudinary(?string $publicId): void
+    {
+        if (!$publicId) {
+            return;
+        }
+
+        (new \Cloudinary\Cloudinary())
+            ->uploadApi()
+            ->destroy($publicId, [
+                'resource_type' => 'image',
+                'type' => 'upload',
+                'invalidate' => true,
+            ]);
+    }
+
+    /**
+     * Nettoyer les photos Cloudinary si une transaction échoue.
+     */
+    private function nettoyerPhotosCloudinary(array $publicIds): void
+    {
+        foreach ($publicIds as $publicId) {
+            try {
+                $this->deletePhotoCloudinary($publicId);
+            } catch (\Throwable $e) {
+                Log::error(
+                    'Erreur nettoyage Cloudinary : ' . $e->getMessage()
+                );
+            }
         }
     }
 }

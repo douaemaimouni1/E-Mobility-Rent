@@ -29,7 +29,7 @@ class SearchController extends Controller
             'objet.categorie',
             'objet.photoPrincipale'
         ])
-        ->disponible();
+            ->disponible();
 
         if ($request->filled('ville')) {
 
@@ -180,8 +180,8 @@ class SearchController extends Controller
         }
 
         $annoncesCarte = (clone $query)
-    ->get()
-    ->map(function ($annonce) use ($request) {
+            ->get()
+            ->map(function ($annonce) use ($request) {
 
 
 
@@ -195,11 +195,27 @@ class SearchController extends Controller
                 }
 
 
+
                 $cheminPhoto = $annonce->objet
                     ?->photoPrincipale
-                    ?->chemin_photo;
+                        ?->chemin_photo;
+
+                $photoUrl = null;
+
+                if ($cheminPhoto) {
+                    if (Str::startsWith($cheminPhoto, ['http://', 'https://'])) {
+                        $photoUrl = $cheminPhoto;
+                    } else {
+                        $cheminPhoto = ltrim($cheminPhoto, '/');
+
+                        $photoUrl = Str::startsWith($cheminPhoto, ['images/', 'storage/'])
+                            ? asset($cheminPhoto)
+                            : asset('storage/' . $cheminPhoto);
+                    }
+                }
 
                 return [
+
                     'id' => $annonce->id_annonce,
 
                     'titre' => $annonce->titre,
@@ -212,14 +228,13 @@ class SearchController extends Controller
 
                     'longitude' => $coordonnees[1],
 
-                   'photo_url' => $cheminPhoto
-    ? asset('storage/' . ltrim($cheminPhoto, '/'))
-    : null,
+                    'photo_url' => $photoUrl,
 
-               'detail_url' => route('annonces.show', array_merge(
-    ['id' => $annonce->id_annonce],
-    $request->only(['date_debut', 'date_fin'])
-)),
+
+                    'detail_url' => route('annonces.show', array_merge(
+                        ['id' => $annonce->id_annonce],
+                        $request->only(['date_debut', 'date_fin'])
+                    )),
                 ];
             })
             ->filter()
@@ -377,22 +392,19 @@ class SearchController extends Controller
             ->keyBy('id_proprietaire');
 
         $annonces->getCollection()->each(
-            function ($annonce) use (
-                $notesObjets,
-                $notesPartenaires
-            ) {
+            function ($annonce) use ($notesObjets, $notesPartenaires) {
 
                 $annonce->note_objet_moyenne = $notesObjets
                     ->get($annonce->id_annonce)
-                    ?->moyenne;
+                        ?->moyenne;
 
                 $proprietaireId = $annonce->objet
-                    ?->id_proprietaire;
+                        ?->id_proprietaire;
 
                 $annonce->note_partenaire_moyenne =
                     $notesPartenaires
                         ->get($proprietaireId)
-                        ?->moyenne;
+                            ?->moyenne;
             }
         );
 

@@ -299,83 +299,112 @@
             </div>
         </div>
 
-<div class="card shadow-sm mb-4">
-    <div class="card-header bg-dark text-white">
-        <h5 class="mb-0">4. Gestion des photos</h5>
-    </div>
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-dark text-white">
+                <h5 class="mb-0">4. Gestion des photos</h5>
+            </div>
 
-    <div class="card-body">
+            <div class="card-body">
 
-        <p class="text-muted">
-            Cochez les photos à supprimer ou choisissez une nouvelle photo principale.
-        </p>
+                <p class="text-muted">
+                    Cochez les photos à supprimer ou choisissez une nouvelle photo principale.
+                </p>
 
-        @forelse ($annonce->objet->photos as $photo)
-            <div class="border rounded p-3 mb-3">
-                <div class="d-flex align-items-center gap-3 flex-wrap">
+                @forelse ($annonce->objet->photos as $photo)
 
-                    <img src="{{ asset('storage/' . $photo->chemin_photo) }}"
-                         alt="Photo de l'annonce"
-                         style="width:150px; height:110px; object-fit:cover;"
-                         class="rounded border">
+                    @php
+                        $chemin = $photo->chemin_photo;
+                        $photoUrl = null;
 
-                    <div>
-                        <div class="form-check mb-2">
-                            <input type="radio"
-                                   name="photo_principale"
-                                   class="form-check-input"
-                                   value="{{ $photo->id_photo }}"
-                                   id="principale_{{ $photo->id_photo }}"
-                                   {{ old('photo_principale', $annonce->objet->photos->firstWhere('est_principale', 1)?->id_photo) == $photo->id_photo ? 'checked' : '' }}>
+                        if ($chemin) {
+                            if (\Illuminate\Support\Str::startsWith($chemin, ['http://', 'https://'])) {
+                                $photoUrl = $chemin;
+                            } else {
+                                $chemin = ltrim($chemin, '/');
 
-                            <label class="form-check-label"
-                                   for="principale_{{ $photo->id_photo }}">
-                                Définir comme photo principale
-                            </label>
-                        </div>
+                                $photoUrl = \Illuminate\Support\Str::startsWith(
+                                    $chemin,
+                                    ['images/', 'storage/']
+                                )
+                                    ? asset($chemin)
+                                    : asset('storage/' . $chemin);
+                            }
+                        }
+                    @endphp
 
-                        @if ($photo->est_principale)
-                            <span class="badge bg-success">Photo principale actuelle</span>
-                        @endif
+                    <div class="border rounded p-3 mb-3">
+                        <div class="d-flex align-items-center gap-3 flex-wrap">
 
-                        <div class="form-check mt-2">
-                            <input type="checkbox"
-                                   name="supprimer_photos[]"
-                                   value="{{ $photo->id_photo }}"
-                                   class="form-check-input"
-                                   id="supprimer_{{ $photo->id_photo }}"
-                                   {{ in_array($photo->id_photo, old('supprimer_photos', [])) ? 'checked' : '' }}>
+                            @if($photoUrl)
+                                <img src="{{ $photoUrl }}"
+                                     alt="Photo de l'annonce"
+                                     style="width:150px; height:110px; object-fit:cover;"
+                                     class="rounded border">
+                            @else
+                                <div class="border rounded d-flex align-items-center justify-content-center"
+                                     style="width:150px; height:110px;">
+                                    Photo indisponible
+                                </div>
+                            @endif
 
-                            <label class="form-check-label text-danger"
-                                   for="supprimer_{{ $photo->id_photo }}">
-                                Supprimer cette photo
-                            </label>
+                            <div>
+                                <div class="form-check mb-2">
+                                    <input type="radio"
+                                           name="photo_principale"
+                                           class="form-check-input"
+                                           value="{{ $photo->id_photo }}"
+                                           id="principale_{{ $photo->id_photo }}"
+                                           {{ old('photo_principale', $annonce->objet->photos->firstWhere('est_principale', 1)?->id_photo) == $photo->id_photo ? 'checked' : '' }}>
+
+                                    <label class="form-check-label"
+                                           for="principale_{{ $photo->id_photo }}">
+                                        Définir comme photo principale
+                                    </label>
+                                </div>
+
+                                @if ($photo->est_principale)
+                                    <span class="badge bg-success">Photo principale actuelle</span>
+                                @endif
+
+                                <div class="form-check mt-2">
+                                    <input type="checkbox"
+                                           name="supprimer_photos[]"
+                                           value="{{ $photo->id_photo }}"
+                                           class="form-check-input"
+                                           id="supprimer_{{ $photo->id_photo }}"
+                                           {{ in_array($photo->id_photo, old('supprimer_photos', [])) ? 'checked' : '' }}>
+
+                                    <label class="form-check-label text-danger"
+                                           for="supprimer_{{ $photo->id_photo }}">
+                                        Supprimer cette photo
+                                    </label>
+                                </div>
+                            </div>
+
                         </div>
                     </div>
 
-                </div>
+                @empty
+                    <p class="text-muted">Aucune photo enregistrée.</p>
+                @endforelse
+
+                <hr>
+
+                <label class="form-label">Ajouter de nouvelles photos</label>
+
+                <input type="file"
+                       name="photos[]"
+                       class="form-control"
+                       accept="image/jpeg,image/png,image/webp"
+                       multiple>
+
+                <small class="text-muted">
+                    Minimum 1 photo, maximum 5 au total. Les photos non cochées seront conservées.
+                    Les nouvelles photos seront ajoutées à la galerie.
+                </small>
+
             </div>
-        @empty
-            <p class="text-muted">Aucune photo enregistrée.</p>
-        @endforelse
-
-        <hr>
-
-        <label class="form-label">Ajouter de nouvelles photos</label>
-
-        <input type="file"
-               name="photos[]"
-               class="form-control"
-               accept="image/jpeg,image/png,image/webp"
-               multiple>
-
-        <small class="text-muted">
-            Minimum 1 photo, maximum 5 au total. Les photos non cochées seront conservées.
-            Les nouvelles photos seront ajoutées à la galerie.
-        </small>
-
-    </div>
-</div>
+        </div>
 
         <div class="d-flex justify-content-end gap-2 mb-4">
 
