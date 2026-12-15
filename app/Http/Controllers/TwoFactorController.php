@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Mail;
 class TwoFactorController extends Controller
 {
     const MAX_ENVOIS     = 5;
-    const DUREE_SECONDES = 600;
+    const DUREE_SECONDES = 60;
     const BLOCAGE_MIN    = 15;
 
     private static function cle($id): string

@@ -21,7 +21,7 @@ class CodeVerificationMail extends Mailable
                 <p>Voici votre code de vérification :</p>
                 <p style='font-size:32px;font-weight:700;letter-spacing:8px;background:#FFF0CC;
                           text-align:center;padding:14px;border-radius:8px;margin:16px 0'>{$this->code}</p>
-                <p style='font-size:13px;color:#555'>Ce code est valable <strong>10 minutes</strong>.
+                <p style='font-size:13px;color:#555'>Ce code est valable <strong>60 secondes</strong>.
                 Si vous n'êtes pas à l'origine de cette demande, ignorez ce message.</p>
             </div>
         </div>";
