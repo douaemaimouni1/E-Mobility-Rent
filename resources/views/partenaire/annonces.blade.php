@@ -1,3 +1,4 @@
+
 @extends('layouts.app')
 @section('title', 'Mes annonces')
 
@@ -17,9 +18,7 @@
     <div class="alert alert-danger">{{ session('error') }}</div>
 @endif
 
-{{-- Chiffres clés (maquette 7) --}}
 @php
-    // Une annonce archivée ne compte pas comme premium en cours
     $nbPremium = $annonces->filter(function ($a) {
         return $a->statut === 'ACTIVE' && $a->premiums
             ->where('statut', 'ACTIVE')
@@ -48,7 +47,22 @@
             $photo = $annonce->objet->photos->firstWhere('est_principale', true)
                 ?? $annonce->objet->photos->first();
 
-            // Premium en cours (annonce en ligne, premium actif et pas encore terminé)
+            $photoUrl = null;
+
+            if ($photo && $photo->chemin_photo) {
+                $chemin = $photo->chemin_photo;
+
+                if (\Illuminate\Support\Str::startsWith($chemin, ['http://', 'https://'])) {
+                    $photoUrl = $chemin;
+                } else {
+                    $chemin = ltrim($chemin, '/');
+
+                    $photoUrl = \Illuminate\Support\Str::startsWith($chemin, ['images/', 'storage/'])
+                        ? asset($chemin)
+                        : asset('storage/' . $chemin);
+                }
+            }
+
             $premiumActif = $annonce->statut !== 'ACTIVE' ? null : $annonce->premiums
                 ->where('statut', 'ACTIVE')
                 ->first(fn ($p) => \Carbon\Carbon::parse($p->date_fin)->isFuture());
@@ -57,8 +71,8 @@
         <div class="em-hist">
             <div class="d-flex align-items-center gap-3">
                 <div class="em-photo" style="width:70px;height:52px;aspect-ratio:auto;margin:0;flex-shrink:0">
-                    @if($photo)
-                        <img src="{{ asset('storage/' . $photo->chemin_photo) }}" alt="{{ $annonce->titre }}">
+                    @if($photoUrl)
+                        <img src="{{ $photoUrl }}" alt="{{ $annonce->titre }}" loading="lazy">
                     @else
                         [ Photo ]
                     @endif
@@ -119,7 +133,6 @@
     @endforelse
 </div>
 
-{{-- Historique de mes annonces (maquette 7) --}}
 @if($annonces->isNotEmpty())
     <div class="em-card mt-3">
         <h6 class="fw-bold mb-3">Historique de mes annonces</h6>
