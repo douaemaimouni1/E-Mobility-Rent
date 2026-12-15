@@ -37,7 +37,13 @@
             <tbody>
             @forelse($utilisateurs as $u)
                 <tr>
-                    <td>{{ $u->prenom }} {{ $u->nom }}</td>
+                    <td>
+                    @if($u->role === 'ADMIN')
+                    {{ $u->prenom }} {{ $u->nom }}
+                   @else
+               <a href="{{ route('admin.utilisateurs.show', $u->id_utilisateur) }}" style="color:inherit;font-weight:600">{{ $u->prenom }} {{ $u->nom }}</a>
+                  @endif
+               </td>
                     <td>{{ $u->email }}</td>
                     <td>{{ $u->ville ?: '-' }}</td>
                     <td><span class="em-pill">{{ ucfirst(strtolower($u->role)) }}</span></td>

@@ -198,3 +198,5 @@ Route::middleware(['auth', 'role:PARTENAIRE'])
             ->whereNumber('id')
             ->name('demandes.refuser');
     });
+
+        Route::get('/utilisateurs/{id}', [UtilisateurController::class, 'show'])->whereNumber('id')->name('admin.utilisateurs.show');
