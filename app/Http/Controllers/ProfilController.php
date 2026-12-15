@@ -12,19 +12,19 @@ class ProfilController extends Controller
     public function show()
     {
         $u = Auth::user();
-        if ($u->role === 'ADMIN') {
-    return view('profil.show', [
-        'utilisateur'   => $u,
-        'stats'         => (object) ['nb' => 0, 'note' => null],
-        'objetsLoues'   => 0,
-        'historique'    => collect(),
-        'nbUtilisateurs'=> \App\Models\Utilisateur::count(),
-        'nbCategories'  => \App\Models\Categorie::count(),
-        'nbAnnonces'    => \App\Models\Annonce::where('statut', 'ACTIVE')->count(),
-    ]);
-}
 
-    
+        if ($u->role === 'ADMIN') {
+            return view('profil.show', [
+                'utilisateur' => $u,
+                'stats' => (object) ['nb' => 0, 'note' => null],
+                'objetsLoues' => 0,
+                'historique' => collect(),
+                'nbUtilisateurs' => \App\Models\Utilisateur::count(),
+                'nbCategories' => \App\Models\Categorie::count(),
+                'nbAnnonces' => \App\Models\Annonce::where('statut', 'ACTIVE')->count(),
+            ]);
+        }
+
         if ($u->role === 'PARTENAIRE') {
             $avis = DB::table('avis')
                 ->join('reservation', 'avis.id_reservation', '=', 'reservation.id_reservation')
@@ -38,10 +38,11 @@ class ProfilController extends Controller
                 ->where('reservation.id_client', $u->id_utilisateur)
                 ->where('avis.type_evaluation', 'PARTENAIRE_VERS_CLIENT');
         }
-        $stats = $avis->where('avis.est_visible', true)
-            ->selectRaw('AVG(avis.note_sympathie) as note, COUNT(*) as nb')->first();
 
-        
+        $stats = $avis->where('avis.est_visible', true)
+            ->selectRaw('AVG(avis.note_sympathie) as note, COUNT(*) as nb')
+            ->first();
+
         $objetsLoues = DB::table('reservation')
             ->where('id_client', $u->id_utilisateur)
             ->where('statut', 'TERMINEE')
@@ -53,7 +54,12 @@ class ProfilController extends Controller
             ->where('reservation.id_client', $u->id_utilisateur)
             ->orderByDesc('reservation.date_reservation')
             ->limit(3)
-            ->select('annonce.titre', 'reservation.date_debut', 'reservation.date_fin', 'reservation.statut')
+            ->select(
+                'annonce.titre',
+                'reservation.date_debut',
+                'reservation.date_fin',
+                'reservation.statut'
+            )
             ->get();
 
         return view('profil.show', [
@@ -66,7 +72,9 @@ class ProfilController extends Controller
 
     public function edit()
     {
-        return view('profil.edit', ['utilisateur' => Auth::user()]);
+        return view('profil.edit', [
+            'utilisateur' => Auth::user()
+        ]);
     }
 
     public function update(Request $request)
@@ -74,17 +82,19 @@ class ProfilController extends Controller
         $u = Auth::user();
 
         $data = $request->validate([
-            'nom'       => 'required|string|max:100',
-            'prenom'    => 'required|string|max:100',
-            'email' => 'required|email:rfc,dns|max:150|unique:utilisateur,email,' . $utilisateur->id_utilisateur . ',id_utilisateur',
+            'nom' => 'required|string|max:100',
+            'prenom' => 'required|string|max:100',
+            'email' => 'required|email:rfc,dns|max:150|unique:utilisateur,email,' . $u->id_utilisateur . ',id_utilisateur',
             'telephone' => 'nullable|string|max:20',
-            'ville'     => 'nullable|string|max:100',
-            'adresse'   => 'nullable|string|max:255',
+            'ville' => 'nullable|string|max:100',
+            'adresse' => 'nullable|string|max:255',
         ]);
 
         $u->update($data);
 
-        return redirect()->route('profil.show')->with('succes', 'Profil mis à jour.');
+        return redirect()
+            ->route('profil.show')
+            ->with('succes', 'Profil mis à jour.');
     }
 
     public function updatePassword(Request $request)
@@ -93,16 +103,20 @@ class ProfilController extends Controller
 
         $request->validate([
             'ancien_mot_de_passe' => 'required',
-            'mot_de_passe'        => 'required|string|min:8|confirmed',
+            'mot_de_passe' => 'required|string|min:8|confirmed',
         ]);
 
         if (!Hash::check($request->ancien_mot_de_passe, $u->mot_de_passe)) {
-            return back()->withErrors(['ancien_mot_de_passe' => 'Ancien mot de passe incorrect.']);
+            return back()->withErrors([
+                'ancien_mot_de_passe' => 'Ancien mot de passe incorrect.'
+            ]);
         }
 
         $u->mot_de_passe = Hash::make($request->mot_de_passe);
         $u->save();
 
-        return redirect()->route('profil.show')->with('succes', 'Mot de passe modifié.');
+        return redirect()
+            ->route('profil.show')
+            ->with('succes', 'Mot de passe modifié.');
     }
 }
