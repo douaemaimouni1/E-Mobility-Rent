@@ -19,7 +19,7 @@ class AuthController extends Controller
         $data = $request->validate([
             'nom'          => 'required|string|max:100',
             'prenom'       => 'required|string|max:100',
-            'email'        => 'required|email|max:150|unique:utilisateur,email',
+            'email' => 'required|email:rfc,dns|max:150|unique:utilisateur,email',
             'mot_de_passe' => 'required|string|min:8|confirmed',
             'telephone'    => 'nullable|string|max:20',
             'ville'        => 'nullable|string|max:100',
@@ -47,6 +47,10 @@ class AuthController extends Controller
         $credentials = $request->validate([
             'email'        => 'required|email',
             'mot_de_passe' => 'required',
+            [
+           'email.email'  => 'Adresse email invalide.',
+           'email.unique' => 'Cette adresse est déjà utilisée.',
+]
         ]);
 
         $utilisateur = Utilisateur::where('email', $credentials['email'])->first();
