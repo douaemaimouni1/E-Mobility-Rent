@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use Illuminate\Support\Facades\DB;
 use App\Http\Controllers\Controller;
 use App\Models\Utilisateur;
 use App\Services\NotificationService;
@@ -34,6 +35,9 @@ class UtilisateurController extends Controller
     public function toggleStatut($id, NotificationService $notifications)
     {
         $u = Utilisateur::findOrFail($id);
+        if ($u->role === 'ADMIN') {
+        abort(404);
+         }
 
         if ($u->id_utilisateur === auth()->id()) {
             return back()->withErrors(['utilisateur' => 'Vous ne pouvez pas bloquer votre propre compte.']);
@@ -72,5 +76,59 @@ class UtilisateurController extends Controller
         }
 
         return back()->with('succes', 'Compte supprimé.');
+    }
+
+
+        public function show($id)
+    {
+        $u = Utilisateur::findOrFail($id);
+
+        $annonces = DB::table('annonce')
+            ->join('objet', 'annonce.id_objet', '=', 'objet.id_objet')
+            ->where('objet.id_proprietaire', $u->id_utilisateur)
+            ->orderByDesc('annonce.date_publication')
+            ->select('annonce.id_annonce', 'annonce.titre', 'annonce.ville', 'annonce.prix_jour', 'annonce.statut')
+            ->get();
+
+        $reservationsClient = DB::table('reservation')
+            ->join('annonce', 'reservation.id_annonce', '=', 'annonce.id_annonce')
+            ->where('reservation.id_client', $u->id_utilisateur)
+            ->orderByDesc('reservation.date_reservation')
+            ->select('annonce.titre', 'reservation.date_debut', 'reservation.date_fin', 'reservation.montant_total', 'reservation.statut')
+            ->get();
+
+        $reservationsRecues = DB::table('reservation')
+            ->join('annonce', 'reservation.id_annonce', '=', 'annonce.id_annonce')
+            ->join('objet', 'annonce.id_objet', '=', 'objet.id_objet')
+            ->where('objet.id_proprietaire', $u->id_utilisateur)
+            ->orderByDesc('reservation.date_reservation')
+            ->select('annonce.titre', 'reservation.date_debut', 'reservation.date_fin', 'reservation.statut')
+            ->get();
+
+        $avisDonnes = DB::table('avis')
+            ->where('id_auteur', $u->id_utilisateur)
+            ->orderByDesc('date_evaluation')
+            ->get();
+
+        $avisRecus = DB::table('avis')
+            ->join('reservation', 'avis.id_reservation', '=', 'reservation.id_reservation')
+            ->join('annonce', 'reservation.id_annonce', '=', 'annonce.id_annonce')
+            ->join('objet', 'annonce.id_objet', '=', 'objet.id_objet')
+            ->where(function ($q) use ($u) {
+                $q->where(function ($w) use ($u) {
+                    $w->where('avis.type_evaluation', 'CLIENT_VERS_PARTENAIRE')
+                      ->where('objet.id_proprietaire', $u->id_utilisateur);
+                })->orWhere(function ($w) use ($u) {
+                    $w->where('avis.type_evaluation', 'PARTENAIRE_VERS_CLIENT')
+                      ->where('reservation.id_client', $u->id_utilisateur);
+                });
+            })
+            ->orderByDesc('avis.date_evaluation')
+            ->select('avis.*')
+            ->get();
+
+        return view('admin.utilisateurs.show', compact(
+            'u', 'annonces', 'reservationsClient', 'reservationsRecues', 'avisDonnes', 'avisRecus'
+        ));
     }
 }
