@@ -1,5 +1,6 @@
 <?php
 
+//controle d'accès aux routes selon le role de l'utilisateur
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
