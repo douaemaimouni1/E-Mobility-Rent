@@ -1,5 +1,6 @@
 <?php
 
+//pour lire la colonne mot de passe
 namespace App\Models;
 
 use Illuminate\Foundation\Auth\User as Authenticatable;

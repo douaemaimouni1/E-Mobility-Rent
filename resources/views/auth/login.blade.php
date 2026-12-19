@@ -18,6 +18,11 @@
         </nav>
         <h1>Se connecter</h1>
         <p class="ui-muted">Accédez à votre compte.</p>
+
+        @if(session('succes'))
+            <div class="alert alert-success">{{ session('succes') }}</div>
+        @endif
+
         <form method="POST" action="{{ route('login') }}">
             @csrf
             <div class="ui-field">
@@ -34,6 +39,7 @@
                     <button type="button" class="ui-password-toggle" data-password-toggle="login-password" aria-pressed="false">Afficher</button>
                 </div>
                 @error('mot_de_passe') <div class="ui-error">{{ $message }}</div> @enderror
+                <a href="{{ route('password.request') }}" style="font-size:13px">Mot de passe oublié ?</a>
             </div>
             <button type="submit" class="ui-btn ui-btn-primary ui-btn-block">Se connecter</button>
         </form>

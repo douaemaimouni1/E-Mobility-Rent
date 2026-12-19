@@ -1,6 +1,7 @@
 
 <?php
 
+use App\Http\Controllers\MotDePasseOublieController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\UtilisateurController;
 use App\Http\Controllers\Admin\CategorieController;
@@ -25,6 +26,12 @@ Route::post('/inscription', [AuthController::class, 'register']);
 
 Route::get('/connexion', [AuthController::class, 'showLogin'])->name('login');
 Route::post('/connexion', [AuthController::class, 'login']);
+Route::get('/mot-de-passe-oublie', [MotDePasseOublieController::class, 'showForm'])->name('password.request');
+Route::post('/mot-de-passe-oublie', [MotDePasseOublieController::class, 'envoyerLien'])
+    ->middleware('throttle:5,1')->name('password.email');
+Route::get('/reinitialisation/{token}', [MotDePasseOublieController::class, 'showReset'])->name('password.reset');
+Route::post('/reinitialisation', [MotDePasseOublieController::class, 'reset'])
+    ->middleware('throttle:5,1')->name('password.update');
 
 Route::post('/deconnexion', [AuthController::class, 'logout'])->name('logout');
 

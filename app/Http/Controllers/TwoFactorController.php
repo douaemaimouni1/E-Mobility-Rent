@@ -105,7 +105,7 @@ class TwoFactorController extends Controller
 
         $enreg->update(['date_utilisation' => now()]);
         Cache::forget(self::cle($id));
-
+     //connecte l'utilisateur
         Auth::loginUsingId($id);
 
         $request->session()->forget('2fa_user_id');

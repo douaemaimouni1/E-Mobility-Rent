@@ -1,5 +1,5 @@
 <?php
-
+//controle d'accès aux routes selon le role de l'utilisateur
 namespace App\Http\Middleware;
 
 use Closure;
