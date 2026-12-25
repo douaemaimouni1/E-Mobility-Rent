@@ -16,30 +16,33 @@ class Annonce extends Model
         'livraison_possible', 'prix_livraison', 'statut',
     ];
 
-    public function scopeDisponible($query)
+    public function scopeDisponible($query, ?string $debut = null, ?string $fin = null)
     {
+        $debut = $debut ?: today()->toDateString();
+        $fin = $fin ?: $debut;
+
         return $query->where('statut', 'ACTIVE')
-            ->whereDoesntHave('reservations', fn($q) => $q->bloquante());
+            ->whereDoesntHave('reservations', fn($q) => $q->bloquante()->chevauche($debut, $fin));
     }
 
-    public function estReservee(): bool
+    public function estReservee(?string $debut = null, ?string $fin = null): bool
     {
-        return $this->reservations()->bloquante()->exists();
+        $debut = $debut ?: today()->toDateString();
+        $fin = $fin ?: $debut;
+
+        return $this->reservations()->bloquante()->chevauche($debut, $fin)->exists();
     }
 
-    // Une annonce concerne un objet
     public function objet()
     {
         return $this->belongsTo(Objet::class, 'id_objet', 'id_objet');
     }
 
-    // Une annonce peut avoir plusieurs réservations
     public function reservations()
     {
         return $this->hasMany(Reservation::class, 'id_annonce', 'id_annonce');
     }
 
-    // Une annonce peut avoir plusieurs périodes premium
     public function premiums()
     {
         return $this->hasMany(Premium::class, 'id_annonce', 'id_annonce');

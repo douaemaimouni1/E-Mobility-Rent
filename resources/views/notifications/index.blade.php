@@ -21,12 +21,7 @@
         <div class="mr-hero">
             <div>
                 <h1>Mes notifications</h1>
-                <p>({{ $nonLues }} non lues)</p>
             </div>
-            <form method="POST" action="{{ route('notifications.toutlire') }}">
-                @csrf
-                <button class="mr-btn">Tout marquer comme lu</button>
-            </form>
         </div>
 
         @if(session('success'))
@@ -82,12 +77,6 @@
                     @elseif($n->id_annonce)
                         <a class="mr-btn" href="{{ route('annonces.show', $n->id_annonce) }}">Voir l'annonce</a>
                     @endif
-                    @unless($n->est_lue)
-                        <form method="POST" action="{{ route('notifications.lire', $n->id_notification) }}">
-                            @csrf
-                            <button class="mr-btn mr-btn-link">Marquer comme lu</button>
-                        </form>
-                    @endunless
                 </div>
             </div>
         @empty

@@ -147,7 +147,6 @@ class AnnonceController extends Controller
         $partenaire = $request->user();
         $livraisonPossible = $request->boolean('livraison_possible');
 
-        // Contient les public_id Cloudinary des images envoyées.
         $photosEnregistrees = [];
 
         try {
@@ -214,7 +213,6 @@ class AnnonceController extends Controller
                     ]);
                 }
 
-                // Upload des photos vers Cloudinary.
                 if ($request->hasFile('photos')) {
                     foreach ($request->file('photos') as $index => $photo) {
                         $image = $this->uploadPhotoCloudinary($photo);
@@ -370,7 +368,6 @@ class AnnonceController extends Controller
             $validated['supprimer_photos'] ?? []
         );
 
-        // Récupérer toutes les informations des photos à supprimer.
         $photosASupprimer = DB::table('photo')
             ->where('id_objet', $idObjet)
             ->whereIn('id_photo', $idsPhotosASupprimer)
@@ -508,7 +505,6 @@ class AnnonceController extends Controller
                     }
                 }
 
-                // Ajouter les nouvelles photos sur Cloudinary.
                 if ($request->hasFile('photos')) {
                     foreach ($request->file('photos') as $photo) {
                         $image = $this->uploadPhotoCloudinary($photo);
@@ -535,7 +531,6 @@ class AnnonceController extends Controller
             throw $e;
         }
 
-        // Supprimer les anciennes photos après la réussite de la transaction.
         foreach ($photosASupprimer as $photoSupprimee) {
             try {
                 if (!empty($photoSupprimee->cloudinary_public_id)) {
@@ -693,7 +688,10 @@ class AnnonceController extends Controller
             ->where('statut', 'ACTIVE')
             ->findOrFail($id);
 
-        if ($annonce->estReservee()) {
+        $debut = request('date_debut');
+        $fin = request('date_fin');
+
+        if ($annonce->estReservee($debut, $fin)) {
             $u = Auth::user();
 
             $autorise = $u && (
@@ -749,7 +747,7 @@ class AnnonceController extends Controller
         $joursReserves = [];
 
         $reservations = $annonce->reservations()
-            ->whereIn('statut', ['CONFIRMEE', 'EN_COURS'])
+            ->bloquante()
             ->get();
 
         foreach ($reservations as $reservation) {
@@ -813,9 +811,6 @@ class AnnonceController extends Controller
         }
     }
 
-    /**
-     * Envoyer une photo vers Cloudinary.
-     */
     private function uploadPhotoCloudinary($photo): array
     {
         $result = (new \Cloudinary\Cloudinary())
@@ -831,9 +826,6 @@ class AnnonceController extends Controller
         ];
     }
 
-    /**
-     * Supprimer une photo de Cloudinary.
-     */
     private function deletePhotoCloudinary(?string $publicId): void
     {
         if (!$publicId) {
@@ -849,9 +841,6 @@ class AnnonceController extends Controller
             ]);
     }
 
-    /**
-     * Nettoyer les photos Cloudinary si une transaction échoue.
-     */
     private function nettoyerPhotosCloudinary(array $publicIds): void
     {
         foreach ($publicIds as $publicId) {
