@@ -21,14 +21,24 @@ class Reservation extends Model
     public function scopeBloquante($query)
     {
         return $query->where(function ($q) {
-            $q->where(function ($attente) {
-                $attente->where('statut', 'EN_ATTENTE')
-                    ->whereRaw('date_reservation > NOW() - INTERVAL ? HOUR', [self::DELAI_REPONSE_HEURES]);
-            })->orWhere(function ($acceptee) {
-                $acceptee->whereIn('statut', ['CONFIRMEE', 'EN_COURS'])
-                    ->whereDate('date_fin', '>=', today());
-            });
+            $q->where(fn($attente) => $attente->enAttenteActive())
+                ->orWhere(function ($acceptee) {
+                    $acceptee->whereIn('statut', ['CONFIRMEE', 'EN_COURS'])
+                        ->whereDate('date_fin', '>=', today());
+                });
         });
+    }
+
+    public function scopeEnAttenteActive($query)
+    {
+        return $query->where('statut', 'EN_ATTENTE')
+            ->whereRaw('date_reservation > NOW() - INTERVAL ? HOUR', [self::DELAI_REPONSE_HEURES]);
+    }
+
+    public function scopeChevauche($query, string $debut, string $fin)
+    {
+        return $query->whereDate('date_debut', '<=', $fin)
+            ->whereDate('date_fin', '>=', $debut);
     }
 
     public function scopeExpiree($query)
@@ -42,13 +52,11 @@ class Reservation extends Model
         return $this->statut === 'EN_ATTENTE';
     }
 
-    // Une réservation appartient à un client
     public function client()
     {
         return $this->belongsTo(Utilisateur::class, 'id_client', 'id_utilisateur');
     }
 
-    // Une réservation concerne une annonce
     public function annonce()
     {
         return $this->belongsTo(Annonce::class, 'id_annonce', 'id_annonce');

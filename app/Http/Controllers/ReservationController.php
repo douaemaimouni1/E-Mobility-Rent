@@ -13,7 +13,7 @@ use Illuminate\Validation\ValidationException;
 
 class ReservationController extends Controller
 {
-    public function create(int $idAnnonce)
+    public function create(Request $request, int $idAnnonce)
     {
         $annonce = Annonce::with([
             'objet.categorie',
@@ -22,10 +22,10 @@ class ReservationController extends Controller
             ->where('statut', 'ACTIVE')
             ->findOrFail($idAnnonce);
 
-        if ($annonce->estReservee()) {
+        if ($annonce->estReservee($request->query('date_debut'), $request->query('date_fin'))) {
             return redirect()
                 ->route('reservations.index')
-                ->withErrors(['demande' => 'Cette annonce est déjà réservée.']);
+                ->withErrors(['demande' => 'Cette annonce est déjà réservée pour le moment.']);
         }
 
         return view('reservations.create', compact('annonce'));
@@ -52,13 +52,6 @@ class ReservationController extends Controller
         $annonce = Annonce::where('statut', 'ACTIVE')
             ->findOrFail($idAnnonce);
 
-        if ($annonce->estReservee()) {
-            return response()->json([
-                'disponible' => false,
-                'message' => 'Cette annonce est déjà réservée.'
-            ]);
-        }
-
         $dateDebut = Carbon::parse($data['date_debut']);
         $dateFin = Carbon::parse($data['date_fin']);
 
@@ -80,17 +73,7 @@ class ReservationController extends Controller
             ]);
         }
 
-        $reservationExistante = Reservation::where(
-            'id_annonce',
-            $idAnnonce
-        )
-            ->whereIn('statut', [
-                'CONFIRMEE',
-                'EN_COURS'
-            ])
-            ->whereDate('date_debut', '<=', $data['date_fin'])
-            ->whereDate('date_fin', '>=', $data['date_debut'])
-            ->exists();
+        $reservationExistante = $annonce->estReservee($data['date_debut'], $data['date_fin']);
 
         if ($reservationExistante) {
             return response()->json([
@@ -155,12 +138,6 @@ class ReservationController extends Controller
                 ->lockForUpdate()
                 ->findOrFail($idAnnonce);
 
-            if ($annonce->estReservee()) {
-                throw ValidationException::withMessages([
-                    'date_debut' => 'Cette annonce est déjà réservée.'
-                ]);
-            }
-
             $debut = Carbon::parse($data['date_debut']);
             $fin = Carbon::parse($data['date_fin']);
 
@@ -182,17 +159,7 @@ class ReservationController extends Controller
                 ]);
             }
 
-            $dejaReserve = Reservation::where(
-                'id_annonce',
-                $idAnnonce
-            )
-                ->whereIn('statut', [
-                    'CONFIRMEE',
-                    'EN_COURS'
-                ])
-                ->whereDate('date_debut', '<=', $data['date_fin'])
-                ->whereDate('date_fin', '>=', $data['date_debut'])
-                ->exists();
+            $dejaReserve = $annonce->estReservee($data['date_debut'], $data['date_fin']);
 
             if ($dejaReserve) {
                 throw ValidationException::withMessages([

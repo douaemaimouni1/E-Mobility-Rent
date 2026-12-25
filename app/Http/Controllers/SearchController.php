@@ -29,7 +29,7 @@ class SearchController extends Controller
             'objet.categorie',
             'objet.photoPrincipale'
         ])
-            ->disponible();
+            ->disponible($request->input('date_debut'), $request->input('date_fin'));
 
         if ($request->filled('ville')) {
 
@@ -131,30 +131,6 @@ class SearchController extends Controller
                 'date_fin_disponibilite',
                 '>=',
                 $dateFin
-            );
-
-
-            $query->whereDoesntHave(
-                'reservations',
-                function ($q) use ($dateDebut, $dateFin) {
-
-                    $q->whereIn('statut', [
-                        'CONFIRMEE',
-                        'EN_COURS'
-                    ]);
-
-                    $q->whereDate(
-                        'date_debut',
-                        '<=',
-                        $dateFin
-                    );
-
-                    $q->whereDate(
-                        'date_fin',
-                        '>=',
-                        $dateDebut
-                    );
-                }
             );
         }
 

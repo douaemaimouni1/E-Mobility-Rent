@@ -19,7 +19,14 @@ class NotificationController extends Controller
             $query->where('type_notification', $filtre);
         }
 
-        $notifications = $query->paginate(15)->withQueryString();
+        $page = $filtre === 'non-lues' ? 1 : null;
+        $notifications = $query->paginate(15, ['*'], 'page', $page)->withQueryString();
+
+        Notification::where('id_utilisateur', $id)
+            ->whereIn('id_notification', $notifications->pluck('id_notification'))
+            ->where('est_lue', false)
+            ->update(['est_lue' => true]);
+
         $nonLues = Notification::where('id_utilisateur', $id)->where('est_lue', false)->count();
 
         return view('notifications.index', compact('notifications', 'nonLues', 'filtre'));
