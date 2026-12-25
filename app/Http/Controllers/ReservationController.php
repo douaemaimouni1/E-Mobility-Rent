@@ -13,6 +13,9 @@ use Illuminate\Validation\ValidationException;
 
 class ReservationController extends Controller
 {
+    private const DUREE_MINIMALE = 3;
+    private const MESSAGE_DUREE_MINIMALE = 'La durée de réservation doit être d’au moins 3 jours.';
+
     public function create(Request $request, int $idAnnonce)
     {
         $annonce = Annonce::with([
@@ -28,7 +31,11 @@ class ReservationController extends Controller
                 ->withErrors(['demande' => 'Cette annonce est déjà réservée pour le moment.']);
         }
 
-        return view('reservations.create', compact('annonce'));
+        return view('reservations.create', [
+            'annonce' => $annonce,
+            'dureeMinimale' => self::DUREE_MINIMALE,
+            'messageDureeMinimale' => self::MESSAGE_DUREE_MINIMALE,
+        ]);
     }
 
     public function verifierDisponibilite(
@@ -54,6 +61,15 @@ class ReservationController extends Controller
 
         $dateDebut = Carbon::parse($data['date_debut']);
         $dateFin = Carbon::parse($data['date_fin']);
+
+        $nombreJours = (int) $dateDebut->diffInDays($dateFin) + 1;
+
+        if ($nombreJours < self::DUREE_MINIMALE) {
+            return response()->json([
+                'disponible' => false,
+                'message' => self::MESSAGE_DUREE_MINIMALE
+            ]);
+        }
 
         $debutDisponibilite = Carbon::parse(
             $annonce->date_debut_disponibilite
@@ -141,6 +157,14 @@ class ReservationController extends Controller
             $debut = Carbon::parse($data['date_debut']);
             $fin = Carbon::parse($data['date_fin']);
 
+            $nombreJours = (int) $debut->diffInDays($fin) + 1;
+
+            if ($nombreJours < self::DUREE_MINIMALE) {
+                throw ValidationException::withMessages([
+                    'date_fin' => self::MESSAGE_DUREE_MINIMALE
+                ]);
+            }
+
             $debutDisponible = Carbon::parse(
                 $annonce->date_debut_disponibilite
             );
@@ -177,8 +201,6 @@ class ReservationController extends Controller
                         'La livraison n’est pas disponible pour cette annonce.'
                 ]);
             }
-
-            $nombreJours = (int) $debut->diffInDays($fin) + 1;
 
             $prixJourCentimes = (int) round(
                 (float) $annonce->prix_jour * 100
