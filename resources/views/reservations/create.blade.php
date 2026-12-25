@@ -139,7 +139,7 @@
                         </div>
                     @endif
 
-                    <form action="{{ route('reservations.store', ['idAnnonce' => $annonce->id_annonce]) }}"
+                    <form id="form_reservation" action="{{ route('reservations.store', ['idAnnonce' => $annonce->id_annonce]) }}"
                         method="POST">
 
                         @csrf
@@ -176,7 +176,10 @@
                             <input type="date" id="date_fin" name="date_fin" class="form-control"
                                 min="{{ max(now()->toDateString(), $annonce->date_debut_disponibilite) }}"
                                 max="{{ $annonce->date_fin_disponibilite }}"
-                                value="{{ old('date_fin', request('date_fin')) }}" required>
+                                value="{{ old('date_fin', request('date_fin')) }}"
+                                aria-describedby="duree_message" required>
+
+                            <div id="duree_message" class="alert alert-danger d-none mt-2" role="alert"></div>
 
                         </div>
 
@@ -279,22 +282,39 @@
 
         const prixJour = @json((float) $annonce->prix_jour);
         const prixLivraison = @json((float) $annonce->prix_livraison);
+        const dureeMinimale = @json($dureeMinimale);
+        const messageDureeMinimale = @json($messageDureeMinimale);
+        const messageDuree = document.getElementById('duree_message');
 
-        function calculerTotal() {
-
+        function calculerNombreJours() {
             const debut = dateDebut.value;
             const fin = dateFin.value;
 
-            let jours = 0;
-
-            if (debut && fin && fin >= debut) {
-                const d1 = new Date(debut + 'T00:00:00Z');
-                const d2 = new Date(fin + 'T00:00:00Z');
-
-                jours = Math.round(
-                    (d2 - d1) / (1000 * 60 * 60 * 24)
-                ) + 1;
+            if (!debut || !fin || fin < debut) {
+                return 0;
             }
+
+            const d1 = new Date(debut + 'T00:00:00Z');
+            const d2 = new Date(fin + 'T00:00:00Z');
+
+            return Math.round((d2 - d1) / (1000 * 60 * 60 * 24)) + 1;
+        }
+
+        function verifierDureeMinimale() {
+            const jours = calculerNombreJours();
+            const dureeInvalide = jours > 0 && jours < dureeMinimale;
+
+            messageDuree.textContent = dureeInvalide ? messageDureeMinimale : '';
+            messageDuree.classList.toggle('d-none', !dureeInvalide);
+            dateFin.classList.toggle('is-invalid', dureeInvalide);
+            dateFin.setAttribute('aria-invalid', dureeInvalide ? 'true' : 'false');
+
+            return !dureeInvalide;
+        }
+
+        function calculerTotal() {
+
+            const jours = calculerNombreJours();
 
             let frais = 0;
 
@@ -332,9 +352,13 @@
             calculerTotal();
         }
 
-        dateDebut.addEventListener('change', calculerTotal);
-        dateFin.addEventListener('change', calculerTotal);
         modeRecuperation.addEventListener('change', changerMode);
+
+        document.getElementById('form_reservation').addEventListener('submit', function (event) {
+            if (!verifierDureeMinimale()) {
+                event.preventDefault();
+            }
+        });
 
         const boutonVerifier = document.getElementById('btn_verifier');
         const messageDisponibilite = document.getElementById('disponibilite_message');
@@ -357,6 +381,11 @@
                 return;
             }
 
+            if (!verifierDureeMinimale()) {
+                messageDisponibilite.classList.add('d-none');
+                return;
+            }
+
             const parametres = new URLSearchParams({
                 date_debut: debut,
                 date_fin: fin
@@ -376,6 +405,10 @@
 
                 const resultat = await reponse.json();
 
+                if (dateDebut.value !== debut || dateFin.value !== fin) {
+                    return;
+                }
+
                 if (!reponse.ok) {
                     messageDisponibilite.className = 'alert alert-warning mt-3';
                     messageDisponibilite.textContent =
@@ -392,6 +425,10 @@
                 messageDisponibilite.textContent = resultat.message;
 
             } catch (erreur) {
+                if (dateDebut.value !== debut || dateFin.value !== fin) {
+                    return;
+                }
+
                 messageDisponibilite.className = 'alert alert-danger mt-3';
                 messageDisponibilite.textContent =
                     'Impossible de vérifier la disponibilité.';
@@ -400,16 +437,17 @@
             }
         });
 
-        dateDebut.addEventListener('change', function () {
+        function actualiserDates() {
             messageDisponibilite.classList.add('d-none');
-        });
+            calculerTotal();
+            verifierDureeMinimale();
+        }
 
-        dateFin.addEventListener('change', function () {
-            messageDisponibilite.classList.add('d-none');
-        });
+        dateDebut.addEventListener('change', actualiserDates);
+        dateFin.addEventListener('change', actualiserDates);
 
         changerMode();
-        calculerTotal();
+        verifierDureeMinimale();
     </script>
 
 </body>
